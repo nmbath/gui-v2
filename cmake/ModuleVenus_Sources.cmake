@@ -576,6 +576,7 @@ set (VictronVenusOS_QML_MODULE_SOURCES
     pages/settings/devicelist/dc-in/PageAlternatorModel.qml
     pages/settings/devicelist/dc-in/PageDcMeter.qml
     pages/settings/devicelist/dc-in/PageDcMeterModel.qml
+    pages/settings/devicelist/dc-in/PageSilentWind.qml
     pages/settings/devicelist/dc-in/PageDcMeterAlarms.qml
     pages/settings/devicelist/dc-in/PageDcMeterHistory.qml
     pages/settings/devicelist/delegates/AcInDeviceListDelegate.qml

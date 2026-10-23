@@ -88,6 +88,7 @@ SET(VictronMock_QML_MODULE_RESOURCES
     data/mock/conf/services/ruuvi-fridge.json
     data/mock/conf/services/ruuvi-salon.json
     data/mock/conf/services/shelly.json
+    data/mock/conf/services/silentwind.json
     data/mock/conf/services/skylla-charger.json
     data/mock/conf/services/smartshunt-battery.json
     data/mock/conf/services/smartshunt-dcsource.json

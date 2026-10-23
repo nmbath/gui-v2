@@ -22,6 +22,16 @@ OverviewWidget {
 			: VenusOS.DcMeter_Type_GenericMeter
 	readonly property bool _widgetOnlyPresentsDcGensets: root.serviceType === "dcgenset" && root.deviceModel.commonMeterType !== -1
 
+	// SilentWind controllers have their own page; other devices open the page for their service type.
+	function _openDevicePage(device) {
+		if (device.productName === "Silentwind") {
+			Global.pageManager.pushPage("/pages/settings/devicelist/dc-in/PageSilentWind.qml",
+					{ "bindPrefix": device.serviceUid })
+		} else {
+			Global.openDevicePage(device.serviceUid)
+		}
+	}
+
 	// For AC chargers, show the charge state if all chargers are in the same state.
 	readonly property int _commonChargerState: {
 		let state = -1
@@ -102,7 +112,7 @@ OverviewWidget {
 
 	onClicked: {
 		if (root.deviceModel.count === 1) {
-			Global.openDevicePage(root.deviceModel.firstObject.serviceUid)
+			root._openDevicePage(root.deviceModel.firstObject)
 		} else {
 			Global.pageManager.pushPage(root._widgetOnlyPresentsDcGensets && Services.generators.multipleDcGensetsSupported
 										? "/pages/settings/PageDcGensets.qml" : listPageComponent)
@@ -151,7 +161,7 @@ OverviewWidget {
 					}
 
 					onClicked: {
-						Global.openDevicePage(device.serviceUid)
+						root._openDevicePage(device)
 					}
 
 					DcDevice {

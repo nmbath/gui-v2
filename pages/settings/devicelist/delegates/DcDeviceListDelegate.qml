@@ -16,7 +16,14 @@ DeviceListDelegate {
 		QuantityObject { object: power; unit: VenusOS.Units_Watt }
 	}
 
-	onClicked: Global.openDevicePage(device.serviceUid)
+	onClicked: {
+		if (device.productName === "Silentwind") {
+			Global.pageManager.pushPage("/pages/settings/devicelist/dc-in/PageSilentWind.qml",
+					{ "bindPrefix": device.serviceUid })
+		} else {
+			Global.openDevicePage(device.serviceUid)
+		}
+	}
 
 	VeQuickItem {
 		id: voltage
