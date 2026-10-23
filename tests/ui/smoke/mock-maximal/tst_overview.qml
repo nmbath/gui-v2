@@ -63,6 +63,10 @@ UiTestCase {
 				tag: "Wind charger",
 				widgetValues: { title: "Wind charger" },
 			},
+			{
+				tag: "AC charger",
+				widgetValues: { title: "AC charger" },
+			},
 
 			// Centre widgets
 			{

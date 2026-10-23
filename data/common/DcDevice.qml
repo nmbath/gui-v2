@@ -11,7 +11,10 @@ Device {
 
 	readonly property real voltage: _voltage.valid ? _voltage.value : NaN
 	readonly property real current: _current.valid ? _current.value : NaN
-	readonly property real power: _power.valid ? _power.value : NaN
+	// Charger services do not publish /Dc/0/Power, so calculate it from the voltage and current.
+	readonly property real power: _power.valid ? _power.value
+			: serviceType === "charger" ? voltage * current
+			: NaN
 
 	readonly property VeQuickItem _voltage: VeQuickItem {
 		uid: dcDevice.serviceUid + "/Dc/0/Voltage"

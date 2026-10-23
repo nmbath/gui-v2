@@ -12,20 +12,48 @@ OverviewWidget {
 
 	required property string serviceType
 	property int inputTypeFilter: -1
-	readonly property real totalPower: inputDeviceModel.totalPower
+	// The devices shown by this widget. By default, these are the devices of the serviceType and
+	// inputTypeFilter, but it can be set to a group of inputs, e.g. Services.dcInputs.acChargers.
+	property DcMeterDeviceModel deviceModel: defaultDeviceModel
+	readonly property real totalPower: root.deviceModel.totalPower
 
-	readonly property int inputType: inputDeviceModel.commonMeterType >= 0 ? inputDeviceModel.commonMeterType
+	readonly property int inputType: root.deviceModel.commonMeterType >= 0 ? root.deviceModel.commonMeterType
 			: serviceType === "dcsource" ? VenusOS.DcMeter_Type_GenericSource
 			: VenusOS.DcMeter_Type_GenericMeter
-	readonly property bool _widgetOnlyPresentsDcGensets: root.serviceType === "dcgenset" && inputDeviceModel.commonMeterType !== -1
+	readonly property bool _widgetOnlyPresentsDcGensets: root.serviceType === "dcgenset" && root.deviceModel.commonMeterType !== -1
+
+	// For AC chargers, show the charge state if all chargers are in the same state.
+	readonly property int _commonChargerState: {
+		let state = -1
+		for (let i = 0; i < chargerStates.count; ++i) {
+			const chargerState = chargerStates.objectAt(i)
+			if (!chargerState?.valid) {
+				continue // e.g. a DC meter measuring an AC charger, which has no charge state
+			}
+			if (state >= 0 && state !== chargerState.value) {
+				return -1
+			}
+			state = chargerState.value
+		}
+		return state
+	}
 
 	title: VenusOS.dcMeter_typeToText(inputType)
 	enabled: true
 
+	Instantiator {
+		id: chargerStates
+		model: root.inputType === VenusOS.DcMeter_Type_AcCharger ? root.deviceModel : null
+		delegate: VeQuickItem {
+			required property Device device
+			uid: device.serviceType === "charger" ? device.serviceUid + "/State" : ""
+		}
+	}
+
 	VeQuickItem {
 		id: firstAlternatorTemperature
-		uid: root.serviceType === "alternator" && inputDeviceModel.count === 1
-			? inputDeviceModel.firstObject.serviceUid + "/Dc/0/Temperature"
+		uid: root.serviceType === "alternator" && root.deviceModel.count === 1
+			? root.deviceModel.firstObject.serviceUid + "/Dc/0/Temperature"
 			: ""
 	}
 
@@ -54,18 +82,27 @@ OverviewWidget {
 		OverviewElectricalQuantityLabel {
 			widgetSize: root.size
 			dataObject: QtObject {
-				readonly property real power: inputDeviceModel.totalPower
-				readonly property real current: inputDeviceModel.totalCurrent
+				readonly property real power: root.deviceModel.totalPower
+				readonly property real current: root.deviceModel.totalCurrent
 			}
 			sourceType: VenusOS.ElectricalQuantity_Source_Dc
 			Layout.fillWidth: true
 			Layout.fillHeight: true
 		}
+
+		Label {
+			text: VenusOS.system_stateToText(root._commonChargerState)
+			color: Theme.color_font_secondary
+			font.pixelSize: root.secondaryFontSize
+			elide: Text.ElideRight
+			visible: root._commonChargerState >= 0 && root.size >= VenusOS.OverviewWidget_Size_S
+			Layout.fillWidth: true
+		}
 	}
 
 	onClicked: {
-		if (inputDeviceModel.count === 1) {
-			Global.openDevicePage(inputDeviceModel.firstObject.serviceUid)
+		if (root.deviceModel.count === 1) {
+			Global.openDevicePage(root.deviceModel.firstObject.serviceUid)
 		} else {
 			Global.pageManager.pushPage(root._widgetOnlyPresentsDcGensets && Services.generators.multipleDcGensetsSupported
 										? "/pages/settings/PageDcGensets.qml" : listPageComponent)
@@ -73,9 +110,12 @@ OverviewWidget {
 	}
 
 	DcMeterDeviceModel {
-		id: inputDeviceModel
+		id: defaultDeviceModel
 		serviceTypes: [ root.serviceType ]
 		meterTypeFilter: root.inputTypeFilter
+		// Grouped inputs are shown in their own widgets, e.g. dcsource devices in AC charger mode
+		// are shown in the AC charger widget.
+		excludedMeterTypes: root.inputTypeFilter < 0 ? Services.dcInputs.groupedMeterTypes : []
 	}
 
 	Component {
@@ -99,7 +139,7 @@ OverviewWidget {
 					]
 				}
 
-				model: inputDeviceModel
+				model: root.deviceModel
 				delegate: ListQuantityGroupNavigation {
 					required property BaseDevice device
 

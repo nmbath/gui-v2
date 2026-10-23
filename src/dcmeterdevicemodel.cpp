@@ -42,6 +42,9 @@ void DcMeterDeviceModel::DcMeter::disconnect(DcMeterDeviceModel *model)
 	if (currentItem) {
 		currentItem->disconnect(model);
 	}
+	if (voltageItem) {
+		voltageItem->disconnect(model);
+	}
 	if (monitorModeItem) {
 		monitorModeItem->disconnect(model);
 	}
@@ -127,6 +130,22 @@ void DcMeterDeviceModel::setMeterTypeFilter(int meterTypeFilter)
 	}
 }
 
+QList<int> DcMeterDeviceModel::excludedMeterTypes() const
+{
+	return m_excludedMeterTypes;
+}
+
+void DcMeterDeviceModel::setExcludedMeterTypes(const QList<int> &excludedMeterTypes)
+{
+	if (m_excludedMeterTypes != excludedMeterTypes) {
+		m_excludedMeterTypes = excludedMeterTypes;
+		if (m_completed) {
+			resetMeters();
+		}
+		emit excludedMeterTypesChanged();
+	}
+}
+
 QVariant DcMeterDeviceModel::data(const QModelIndex &index, int role) const
 {
 	const int row = index.row();
@@ -168,6 +187,7 @@ void DcMeterDeviceModel::componentComplete()
 	connect(allDevicesModel, &AllDevicesModel::modelAboutToBeReset, [this]() {
 		beginResetModel();
 		clearMeters();
+		unwatchMonitorModes();
 	});
 	connect(allDevicesModel, &AllDevicesModel::modelReset, [this]() {
 		addMatchingMeters();
@@ -215,6 +235,7 @@ void DcMeterDeviceModel::resetMeters()
 {
 	beginResetModel();
 	clearMeters();
+	unwatchMonitorModes();
 	addMatchingMeters();
 	endResetModel();
 	emit countChanged();
@@ -233,6 +254,7 @@ void DcMeterDeviceModel::addMatchingMeters()
 	AllDevicesModel *allDevicesModel = AllDevicesModel::create();
 	for (int i = 0; i < allDevicesModel->count(); ++i) {
 		if (Device *device = allDevicesModel->deviceAt(i)) {
+			watchMonitorMode(device);
 			if (includeDevice(device)) {
 				addMeterDevice(device);
 			}
@@ -245,21 +267,69 @@ void DcMeterDeviceModel::addMatchingMeters()
 	updateCommonMeterType();
 }
 
+bool DcMeterDeviceModel::hasMeterTypeFilters() const
+{
+	return m_meterTypeFilter >= 0 || !m_excludedMeterTypes.isEmpty();
+}
+
+bool DcMeterDeviceModel::includeServiceType(Device *device) const
+{
+	return device && (m_serviceTypes.isEmpty() || m_serviceTypes.contains(device->serviceType()));
+}
+
 bool DcMeterDeviceModel::includeDevice(Device *device)
 {
-	if (!device) {
+	if (!includeServiceType(device)) {
 		return false;
 	}
-	if (!m_serviceTypes.isEmpty() && !m_serviceTypes.contains(device->serviceType())) {
-		return false;
-	}
-	if (m_meterTypeFilter >= 0) {
+	if (hasMeterTypeFilters()) {
 		const int monitorMode = monitorModeForService(device->serviceItem());
-		if (m_meterTypeFilter != static_cast<int>(Enums::create()->dcMeter_type(device->serviceType(), monitorMode))) {
+		const int meterType = static_cast<int>(Enums::create()->dcMeter_type(device->serviceType(), monitorMode));
+		if (m_meterTypeFilter >= 0 && m_meterTypeFilter != meterType) {
+			return false;
+		}
+		if (m_excludedMeterTypes.contains(meterType)) {
 			return false;
 		}
 	}
 	return true;
+}
+
+// When filtering by meter type, a device's meter type may only be known once its
+// /Settings/MonitorMode is received, and may be changed later by the user. So watch the
+// /Settings/MonitorMode of every device of the required service types, including those that are
+// not currently in the model, and re-filter the model when it changes.
+void DcMeterDeviceModel::watchMonitorMode(Device *device)
+{
+	if (!hasMeterTypeFilters() || !includeServiceType(device) || !device->serviceItem()
+			|| m_monitorModeWatches.contains(device->serviceUid())) {
+		return;
+	}
+	if (VeQItem *monitorModeItem = device->serviceItem()->itemGetOrCreate(QStringLiteral("Settings/MonitorMode"))) {
+		connect(monitorModeItem, &VeQItem::valueChanged, this, &DcMeterDeviceModel::scheduleResetMeters);
+		m_monitorModeWatches.insert(device->serviceUid(), monitorModeItem);
+	}
+}
+
+void DcMeterDeviceModel::unwatchMonitorModes()
+{
+	for (const QPointer<VeQItem> &monitorModeItem : std::as_const(m_monitorModeWatches)) {
+		if (monitorModeItem) {
+			monitorModeItem->disconnect(this);
+		}
+	}
+	m_monitorModeWatches.clear();
+}
+
+void DcMeterDeviceModel::scheduleResetMeters()
+{
+	if (!m_resetPending) {
+		m_resetPending = true;
+		QMetaObject::invokeMethod(this, [this]() {
+			m_resetPending = false;
+			resetMeters();
+		}, Qt::QueuedConnection);
+	}
 }
 
 void DcMeterDeviceModel::sourceDeviceAdded(const QModelIndex &parent, int first, int last)
@@ -269,6 +339,7 @@ void DcMeterDeviceModel::sourceDeviceAdded(const QModelIndex &parent, int first,
 	const int prevCount = count();
 	for (int i = first; i <= last; ++i) {
 		if (Device *device = AllDevicesModel::create()->deviceAt(i)) {
+			watchMonitorMode(device);
 			if (includeDevice(device)) {
 				Q_ASSERT(indexOf(device->serviceUid()) < 0);
 				beginInsertRows(QModelIndex(), m_meters.count(), m_meters.count());
@@ -294,6 +365,9 @@ void DcMeterDeviceModel::sourceDeviceAboutToBeRemoved(const QModelIndex &parent,
 		if (!device) {
 			qmlWarning(this) << "remove: cannot find device for index:" << i;
 			continue;
+		}
+		if (const QPointer<VeQItem> monitorModeItem = m_monitorModeWatches.take(device->serviceUid())) {
+			monitorModeItem->disconnect(this);
 		}
 		const int deviceIndex = indexOf(device->serviceUid());
 		if (deviceIndex >= 0 && deviceIndex < m_meters.count()) {
@@ -326,6 +400,15 @@ void DcMeterDeviceModel::addMeterDevice(Device *device)
 		if (info.powerItem) {
 			connect(info.powerItem, &VeQItem::valueChanged,
 					this, &DcMeterDeviceModel::scheduleUpdateTotals);
+		}
+		// Charger services do not publish /Dc/0/Power, so their power is calculated from the
+		// voltage and current instead (as is done by systemcalc for /Dc/Charger/Power).
+		if (device->serviceType() == QStringLiteral("charger")) {
+			info.voltageItem = serviceItem->itemGetOrCreate(QStringLiteral("Dc/0/Voltage"));
+			if (info.voltageItem) {
+				connect(info.voltageItem, &VeQItem::valueChanged,
+						this, &DcMeterDeviceModel::scheduleUpdateTotals);
+			}
 		}
 		info.currentItem = serviceItem->itemGetOrCreate(QStringLiteral("Dc/0/Current"));
 		if (info.currentItem) {
@@ -395,17 +478,16 @@ void DcMeterDeviceModel::updateTotals()
 
 	for (int i = 0; i < m_meters.count(); ++i) {
 		const DcMeter &info = m_meters.at(i);
-		if (info.powerItem) {
-			const QVariant value = info.powerItem->getValue();
-			if (value.isValid()) {
-				totalPower += value.value<qreal>();
-			}
+		const QVariant power = info.powerItem ? info.powerItem->getValue() : QVariant();
+		const QVariant current = info.currentItem ? info.currentItem->getValue() : QVariant();
+		const QVariant voltage = info.voltageItem ? info.voltageItem->getValue() : QVariant();
+		if (power.isValid()) {
+			totalPower += power.value<qreal>();
+		} else if (voltage.isValid() && current.isValid()) {
+			totalPower += voltage.value<qreal>() * current.value<qreal>();
 		}
-		if (info.currentItem) {
-			const QVariant value = info.currentItem->getValue();
-			if (value.isValid()) {
-				totalCurrent += value.value<qreal>();
-			}
+		if (current.isValid()) {
+			totalCurrent += current.value<qreal>();
 		}
 	}
 

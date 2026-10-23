@@ -13,22 +13,15 @@ Page {
 	title: qsTrId("inverter_chargers_title")
 
 	GradientListView {
-		model: FilteredDeviceModel {
-			serviceTypes: ["vebus", "acsystem", "inverter", "charger"]
-		}
+		// com.victronenergy.charger services are not listed, as they are shown as DC inputs instead.
+		model: Services.inverterChargers.model
 		delegate: ListNavigation {
 			text: model.device.name
 			secondaryText: VenusOS.system_stateToText(stateItem.value)
 
 			onClicked: {
-				// Show page for chargers
-				if (BackendConnection.serviceTypeFromUid(model.device.serviceUid) === "charger") {
-					Global.openDevicePage(model.device.serviceUid)
-				} else {
-					// Show page for inverter, vebus and acsystem services
-					Global.pageManager.pushPage("/pages/invertercharger/OverviewInverterChargerPage.qml",
-							{ "serviceUid": model.device.serviceUid })
-				}
+				Global.pageManager.pushPage("/pages/invertercharger/OverviewInverterChargerPage.qml",
+						{ "serviceUid": model.device.serviceUid })
 			}
 
 			VeQuickItem {

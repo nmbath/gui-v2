@@ -15,8 +15,30 @@ QtObject {
 	readonly property real current: model.totalCurrent
 	readonly property real maximumPower: _maximumPower.valid ? _maximumPower.value : NaN
 
+	// All DC inputs.
 	readonly property DcMeterDeviceModel model: DcMeterDeviceModel {
+		serviceTypes: ["alternator", "fuelcell", "dcsource", "dcgenset", "charger"]
+	}
+
+	// As with solar inputs, AC chargers are shown as a single input, whether they are reported by
+	// the charger itself (charger services) or measured by a DC meter in AC charger mode.
+	readonly property DcMeterDeviceModel acChargers: DcMeterDeviceModel {
+		serviceTypes: ["dcsource", "charger"]
+		meterTypeFilter: VenusOS.DcMeter_Type_AcCharger
+	}
+
+	// The groups of DC inputs that are each shown as a single input, and their meter types.
+	readonly property var groups: [
+		{ widgetType: VenusOS.OverviewWidget_Type_AcCharger, model: acChargers },
+	]
+	readonly property var groupedMeterTypes: [
+		VenusOS.DcMeter_Type_AcCharger,
+	]
+
+	// The DC inputs that are not in any of the groups.
+	readonly property DcMeterDeviceModel ungroupedModel: DcMeterDeviceModel {
 		serviceTypes: ["alternator", "fuelcell", "dcsource", "dcgenset"]
+		excludedMeterTypes: root.groupedMeterTypes
 	}
 
 	readonly property VeQuickItem _maximumPower: VeQuickItem {

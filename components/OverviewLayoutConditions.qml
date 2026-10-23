@@ -23,6 +23,13 @@ QtObject {
 	readonly property int dcInputCount: Services.dcInputs.model.count
 	onDcInputCountChanged: conditionChanged()
 
+	// Affects which DC input group widgets (e.g. AC chargers) are shown, and which DC inputs are
+	// shown outside of those groups. These change when a DC meter's meter type changes.
+	readonly property var dcInputGroupCounts: Services.dcInputs?.groups.map((group) => group.model.count) ?? []
+	onDcInputGroupCountsChanged: conditionChanged()
+	readonly property int ungroupedDcInputCount: Services.dcInputs?.ungroupedModel.count ?? 0
+	onUngroupedDcInputCountChanged: conditionChanged()
+
 	// Affects whether SolarYieldWidget is shown, and its widget size.
 	readonly property bool showSolar: Services.solar.inputCount > 0
 	onShowSolarChanged: conditionChanged()

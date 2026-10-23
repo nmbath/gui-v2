@@ -10,14 +10,14 @@ QtObject {
 	id: root
 
 	// The "first" inverter/charger is from one of com.victronenergy.vebus, com.victronenergy.acsystem
-	// com.victronenergy.inverter or com.victronenergy.charger (in that order of preference). If
-	// there is more than one service for a particular type, the one with the lowest device instance
-	// will be used.
+	// or com.victronenergy.inverter (in that order of preference). If there is more than one service
+	// for a particular type, the one with the lowest device instance will be used.
+	// com.victronenergy.charger services are not included, as they are shown as DC inputs instead.
 	readonly property Device firstObject: model.firstObject
 	readonly property int deviceCount: model.count
 
 	readonly property FilteredDeviceModel model: FilteredDeviceModel {
-		serviceTypes: ["vebus", "acsystem", "inverter", "charger"]
+		serviceTypes: ["vebus", "acsystem", "inverter"]
 		sorting: FilteredDeviceModel.ServiceTypeOrder | FilteredDeviceModel.DeviceInstance
 	}
 

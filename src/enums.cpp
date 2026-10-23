@@ -178,6 +178,7 @@ Enums::DcMeter_Type Enums::dcMeter_type(const QString &serviceType, int monitorM
 	// These service types directly reflect the DC meter type, regardless of the /MonitorMode value.
 	static const QHash<QString, DcMeter_Type> serviceTypes = {
 		{ QStringLiteral("alternator"), DcMeter_Type_Alternator },
+		{ QStringLiteral("charger"), DcMeter_Type_AcCharger },
 		{ QStringLiteral("dcsystem"), DcMeter_Type_DcSystem },
 		{ QStringLiteral("fuelcell"), DcMeter_Type_FuelCell },
 		{ QStringLiteral("dcgenset"), DcMeter_Type_Genset },

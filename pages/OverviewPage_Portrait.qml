@@ -191,6 +191,7 @@ FocusScope {
 						+ (dcgensetModel.count ? 1 : 0)
 						+ (alternatorModel.count ? 1 : 0)
 						+ (fuelcellModel.count ? 1 : 0)
+						+ Services.dcInputs.groups.filter((group) => group.model.count > 0).length
 				readonly property bool combineDcSources: dcSourceModel.count > 0
 						&& widgetCountWithoutDcsource + dcSourceModel.count > 3
 
@@ -213,7 +214,8 @@ FocusScope {
 					Layout.minimumHeight: root._widgetHeightForSize(rightInputColumn.widgetSize)
 				}
 
-				// For non-dcsource DC inputs, show one widget per service type.
+				// For non-dcsource DC inputs, show one widget per service type. Groups of DC inputs
+				// (e.g. AC chargers) are also shown in one widget each, as with solar.
 				DcMeterDeviceModel {
 					id: dcgensetModel
 					serviceTypes: ["dcgenset"]
@@ -227,7 +229,7 @@ FocusScope {
 					serviceTypes: ["fuelcell"]
 				}
 				Repeater {
-					model: [dcgensetModel, alternatorModel, fuelcellModel]
+					model: [dcgensetModel, alternatorModel, fuelcellModel].concat(Services.dcInputs.groups.map((group) => group.model))
 					delegate: Loader {
 						required property DcMeterDeviceModel modelData
 
@@ -237,6 +239,7 @@ FocusScope {
 							type: Services.dcInputs.overviewWidgetTypeForService(serviceType, modelData.commonMeterType)
 							serviceType: modelData.serviceTypes[0] || ""
 							inputTypeFilter: modelData.commonMeterType
+							deviceModel: modelData
 							size: rightInputColumn.widgetSize
 							animationEnabled: root.animationEnabled
 						}
@@ -251,6 +254,7 @@ FocusScope {
 				DcMeterDeviceModel {
 					id: dcSourceModel
 					serviceTypes: ["dcsource"]
+					excludedMeterTypes: Services.dcInputs.groupedMeterTypes
 				}
 				Loader {
 					id: combinedDcsourceWidgetLoader

@@ -346,6 +346,48 @@ Item {
 			solar: { chargers: [ { power: 456 } ] },
 			system: { state: VenusOS.System_State_AbsorptionCharging },
 		},
+		{
+			name: "Boat with AC charger, no AC inputs: Solar / Alternators / AC charger / Wind",
+			acInputs: [emptyAcInput, emptyAcInput],
+			dcInputs: {
+				types: [
+					{ serviceType: "alternator" },
+					{ serviceType: "alternator" },
+					{ serviceType: "charger", state: VenusOS.System_State_StorageMode },
+					{ serviceType: "dcsource", monitorMode: -8 }, // wind
+				]
+			},
+			solar: { chargers: [ { power: 120 }, { power: 80 }, { power: 40 } ] },
+			system: { dc: { serviceTypes: ["dcsystem", "dcsystem"] } },
+		},
+		{
+			name: "Shore + 2 AC chargers on separate shore inlets: Shore / Solar / AC chargers / Wind",
+			acInputs: [
+				{ source: VenusOS.AcInputs_InputSource_Shore, serviceType: "vebus", phaseCount: 1, connected: 0 },
+				emptyAcInput,
+			],
+			dcInputs: {
+				types: [
+					{ serviceType: "charger", state: VenusOS.System_State_BulkCharging },
+					{ serviceType: "charger", state: VenusOS.System_State_BulkCharging },
+					{ serviceType: "dcsource", monitorMode: -8 }, // wind
+				]
+			},
+			solar: { chargers: [ { power: 456 }, { power: 234 } ] },
+			system: { state: VenusOS.System_State_Inverting, hasAcOutSystem: 0, ac: { phaseCount: 1 }, dc: { serviceTypes: ["dcsystem", "dcsystem"] } },
+		},
+		{
+			name: "AC chargers: AC charger + DC meter in AC charger mode, shown as one AC charger",
+			acInputs: [emptyAcInput, emptyAcInput],
+			dcInputs: {
+				types: [
+					{ serviceType: "charger", state: VenusOS.System_State_AbsorptionCharging },
+					{ serviceType: "dcsource", monitorMode: -2 }, // AC charger
+					{ serviceType: "alternator" },
+				]
+			},
+			solar: { chargers: [ { power: 120 } ] },
+		},
 	]
 
 	function configCount() {
@@ -484,7 +526,12 @@ Item {
 				const inputConfig = config.types[i]
 				const deviceInstanceNum = mockDeviceCount++
 				const monitorMode = inputConfig.monitorMode ?? -1
-				const values = {
+				// Charger services have no /Dc/0/Power or /Settings/MonitorMode.
+				const values = inputConfig.serviceType === "charger" ? {
+					"/State": inputConfig.state ?? VenusOS.System_State_FloatCharging,
+					"/Dc/0/Voltage": 13 + Math.random(),
+					"/Dc/0/Current": Math.random() * 25,
+				} : {
 					"/Settings/MonitorMode": monitorMode,
 					"/Dc/0/Power": Math.random() * 500,
 					"/Dc/0/Voltage": Math.random() * 50,
@@ -610,7 +657,7 @@ Item {
 
 	FilteredDeviceModel {
 		id: dcInputModel
-		serviceTypes: ["alternator", "fuelcell", "dcsource", "dcgenset"]
+		serviceTypes: ["alternator", "fuelcell", "dcsource", "dcgenset", "charger"]
 	}
 
 	FilteredDeviceModel {

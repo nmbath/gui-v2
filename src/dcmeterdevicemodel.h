@@ -8,6 +8,7 @@
 
 #include <QtGlobal>
 #include <QPointer>
+#include <QHash>
 #include <QAbstractListModel>
 #include <QQmlParserStatus>
 
@@ -24,7 +25,12 @@ namespace VenusOS {
 	A model of DC meter devices.
 
 	Set serviceTypes to the required DC meter types, such as "alternator" or "dcgenset".
-	The meterTypeFilter can also be set to additionally restrict the model to devices of that type.
+	The meterTypeFilter can also be set to additionally restrict the model to devices of that type,
+	and excludedMeterTypes to exclude devices of those types. When either is set, devices are
+	added or removed if their meter type changes, e.g. when the /Settings/MonitorMode of a dcsource
+	service is received or changed.
+
+	For "charger" services, which do not publish /Dc/0/Power, totalPower uses voltage * current.
 
 	Note this model is not sorted.
 */
@@ -38,6 +44,7 @@ class DcMeterDeviceModel : public QAbstractListModel, public QQmlParserStatus
 	Q_PROPERTY(int firstMeterType READ firstMeterType NOTIFY firstMeterTypeChanged FINAL)
 	Q_PROPERTY(QStringList serviceTypes READ serviceTypes WRITE setServiceTypes NOTIFY serviceTypesChanged FINAL)
 	Q_PROPERTY(int meterTypeFilter READ meterTypeFilter WRITE setMeterTypeFilter NOTIFY meterTypeFilterChanged FINAL)
+	Q_PROPERTY(QList<int> excludedMeterTypes READ excludedMeterTypes WRITE setExcludedMeterTypes NOTIFY excludedMeterTypesChanged FINAL)
 	Q_PROPERTY(int meterTypeCount READ meterTypeCount NOTIFY meterTypeCountChanged FINAL)
 	Q_PROPERTY(int commonMeterType READ commonMeterType NOTIFY commonMeterTypeChanged FINAL)
 	Q_PROPERTY(qreal totalPower READ totalPower NOTIFY totalPowerChanged FINAL)
@@ -67,6 +74,9 @@ public:
 	int meterTypeFilter() const;
 	void setMeterTypeFilter(int meterTypeFilter);
 
+	QList<int> excludedMeterTypes() const;
+	void setExcludedMeterTypes(const QList<int> &excludedMeterTypes);
+
 	QVariant data(const QModelIndex& index, int role) const override;
 	int rowCount(const QModelIndex &parent) const override;
 
@@ -84,6 +94,7 @@ Q_SIGNALS:
 	void totalCurrentChanged();
 	void firstMeterTypeChanged();
 	void meterTypeFilterChanged();
+	void excludedMeterTypesChanged();
 	void meterTypeCountChanged();
 	void commonMeterTypeChanged();
 
@@ -98,11 +109,17 @@ private:
 		int type = -1;
 		QPointer<VeQItem> powerItem;
 		QPointer<VeQItem> currentItem;
+		QPointer<VeQItem> voltageItem;
 		QPointer<VeQItem> monitorModeItem;
 		QPointer<Device> device;
 	};
 
+	bool hasMeterTypeFilters() const;
+	bool includeServiceType(Device *device) const;
 	bool includeDevice(Device *device);
+	void watchMonitorMode(Device *device);
+	void unwatchMonitorModes();
+	void scheduleResetMeters();
 	int indexOf(const QString &serviceUid) const;
 	void resetMeters();
 	void clearMeters();
@@ -118,6 +135,8 @@ private:
 	void updateCommonMeterType();
 
 	QVector<DcMeter> m_meters;
+	QHash<QString, QPointer<VeQItem>> m_monitorModeWatches; // service uid -> /Settings/MonitorMode
+	QList<int> m_excludedMeterTypes;
 	QStringList m_serviceTypes;
 	QString m_firstUid;
 	qreal m_totalPower = 0;
@@ -128,6 +147,7 @@ private:
 	int m_meterTypeCount = 0;
 	int m_commonMeterType = -1;
 	bool m_completed = false;
+	bool m_resetPending = false;
 };
 
 } /* VenusOS */

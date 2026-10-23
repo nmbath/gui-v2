@@ -14,17 +14,9 @@ OverviewWidget {
 		if (Services.inverterChargers.deviceCount > 1) {
 			Global.pageManager.pushPage("/pages/invertercharger/InverterChargerListPage.qml")
 		} else {
-			// Show page for chargers
-			chargerModelLoader.active = true
-			if (chargerModelLoader.item.count > 0) {
-				const charger = chargerModelLoader.item.firstObject
-				Global.openDevicePage(charger.serviceUid)
-			} else {
-				// Show page for inverter, vebus and acsystem services
-				const device = Services.inverterChargers.firstObject
-				Global.pageManager.pushPage("/pages/invertercharger/OverviewInverterChargerPage.qml",
-						{ "serviceUid": device.serviceUid })
-			}
+			const device = Services.inverterChargers.firstObject
+			Global.pageManager.pushPage("/pages/invertercharger/OverviewInverterChargerPage.qml",
+					{ "serviceUid": device.serviceUid })
 		}
 	}
 
@@ -92,15 +84,6 @@ OverviewWidget {
 						&& !Global.isGxDevice // reduce Overview animations on GX
 				inOverviewWidget: true
 			}
-		}
-	}
-
-	Loader {
-		id: chargerModelLoader
-		active: false
-		sourceComponent: FilteredDeviceModel {
-			serviceTypes: ["charger"]
-			sorting: FilteredDeviceModel.DeviceInstance
 		}
 	}
 }

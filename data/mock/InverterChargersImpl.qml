@@ -18,7 +18,7 @@ Item {
 
 	FilteredDeviceModel {
 		id: inverterChargerModel
-		serviceTypes: ["vebus", "acsystem", "inverter", "charger"]
+		serviceTypes: ["vebus", "acsystem", "inverter"]
 	}
 
 	// Set /SystemState/State to the state of the inverter/charger with the lowest instance.

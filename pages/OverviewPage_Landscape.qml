@@ -318,19 +318,28 @@ FocusScope {
 			widgetCandidates.splice(_leftWidgetInsertionIndex(VenusOS.OverviewWidget_Type_Solar, widgetCandidates),
 					0, _createWidget(VenusOS.OverviewWidget_Type_Solar))
 		}
+
+		// Add widgets for groups of DC inputs, e.g. AC chargers. As with solar, each group is shown
+		// in a single widget, regardless of which services provide its inputs.
+		for (const group of Services.dcInputs.groups) {
+			if (group.model.count > 0) {
+				widgetCandidates.splice(_leftWidgetInsertionIndex(group.widgetType, widgetCandidates), 0,
+						_createWidget(group.widgetType, { serviceType: group.model.serviceTypes[0], deviceModel: group.model }))
+			}
+		}
 		_leftWidgets = widgetCandidates
 
 		// Add DC widgets. Do this last so more boxes can be added per input type, if there is
 		// enough space to do so.
-		for (i = 0; i < Services.dcInputs.model.count; ++i) {
-			const dcInput = Services.dcInputs.model.deviceAt(i)
+		for (i = 0; i < Services.dcInputs.ungroupedModel.count; ++i) {
+			const dcInput = Services.dcInputs.ungroupedModel.deviceAt(i)
 			let dcMeterType = -1
-			if (widgetCandidates.length + Services.dcInputs.model.meterTypeCount <= 5) {
+			if (widgetCandidates.length + Services.dcInputs.ungroupedModel.meterTypeCount <= 5) {
 				// If we can create one widget per meter type and still fit them into the left hand
 				// side, then do that. Otherwise, group them into the same dcsource box. (This is
 				// only relevant for dcsource service types; alternator/fuelcell/dcgenset always
 				// have their own boxes.)
-				dcMeterType = Services.dcInputs.model.meterTypeAt(i)
+				dcMeterType = Services.dcInputs.ungroupedModel.meterTypeAt(i)
 			}
 
 			widgetType = Services.dcInputs.overviewWidgetTypeForService(dcInput.serviceType, dcMeterType)
