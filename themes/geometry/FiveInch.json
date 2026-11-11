@@ -367,6 +367,8 @@
     "geometry_colorWheelDialog_preset_button_spacing": 40,
     "geometry_fileExchangeDialog_contentItem_height": 344,
     "geometry_fileExchangeDialog_qrCode_margin": 16,
+    "geometry_installerInformation_logo_height": 48,
+    "geometry_installerInformation_logo_width": 180,
 
     "geometry_overviewPage_widget_radius": 8,
     "geometry_overviewPage_widget_border_width": 2,
