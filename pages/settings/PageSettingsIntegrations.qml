@@ -207,6 +207,20 @@ Page {
 				}
 			}
 
+			ListNavigation {
+				//% "GX Applications"
+				text: qsTrId("pagesettingsintegrations_gx_applications")
+				// Only while venus-app-manager is running.
+				preferredVisible: appManagerProcessName.valid
+				onClicked: Global.pageManager.pushPage("/pages/settings/PageSettingsGxApps.qml", {"title": text})
+
+				VeQuickItem {
+					id: appManagerProcessName
+
+					uid: BackendConnection.serviceUidForType("appmanager") + "/Mgmt/ProcessName"
+				}
+			}
+
 			SettingsListHeader {
 				id: osLargeFeatures
 				readonly property bool largeEnabled: signalk.preferredVisible || nodeRed.preferredVisible
