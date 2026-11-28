@@ -1009,6 +1009,11 @@ QVector<GuiPlugin> GuiPluginLoader::pluginsFromJson(const QString &pluginsJson)
 		p.m_maxRequiredVersion = plugin.value(QStringLiteral("maxRequiredVersion")).toString();
 		p.m_resource = pluginDecodedResource;
 		p.m_integrations = integrations;
+		// The resource is compared as it is decoded, so only the rest of the plugin is hashed.
+		QJsonObject pluginWithoutResource = plugin;
+		pluginWithoutResource.remove(QStringLiteral("resource"));
+		p.m_sourceHash = QCryptographicHash::hash(QJsonDocument(pluginWithoutResource).toJson(QJsonDocument::Compact),
+				QCryptographicHash::Sha256);
 
 		const QJsonArray pluginTranslations = plugin.value(QStringLiteral("translations")).toArray();
 		for (qsizetype t = 0; t < pluginTranslations.size(); ++t) {
@@ -1038,17 +1043,54 @@ void GuiPluginLoader::populatePlugins()
 		Q_EMIT busyChanged();
 	}
 
-	// first, unload any resources and translation catalogues
-	// associated with the old data.
-	unloadPluginData(!firstTimeInit);
+	// A plugin whose JSON hasn't changed stays loaded: it keeps its registered resource and its
+	// translation catalogues. Only the plugins that were removed or changed are unloaded, and only
+	// the new or changed ones are loaded.
+	QVector<GuiPlugin> loaded;
+	QVector<GuiPlugin> unchanged;
+	for (const GuiPlugin &old : std::as_const(m_plugins)) {
+		const auto same = std::find_if(data.cbegin(), data.cend(), [&old](const GuiPlugin &p) {
+			return p.m_name == old.m_name && p.m_sourceHash == old.m_sourceHash && p.m_resource == old.m_resource;
+		});
+		if (same != data.cend()) {
+			unchanged.append(old);
+		} else {
+			loaded.append(old);
+		}
+	}
+	for (const GuiPlugin &plugin : std::as_const(loaded)) {
+		unloadSinglePluginData(plugin);
+	}
+	// The branding is created again below, from whichever plugin provides it now. Without this,
+	// every reload would leak a font registration.
+	for (int fontId : std::as_const(m_brandingFontIds)) {
+		QFontDatabase::removeApplicationFont(fontId);
+	}
+	m_brandingFontIds.clear();
+	m_branding.clear();
+	// The QML engine keeps a removed or changed plugin's compiled components under its qrc://
+	// URLs, so it must forget them; a plugin that was only added needs no such clearing.
+	if (!loaded.isEmpty() && !firstTimeInit) {
+		if (m_qmlEngine) {
+			qCInfo(venusGui) << "Clearing QML component cache for plugin reload";
+			m_qmlEngine->clearComponentCache();
+		} else {
+			qCWarning(venusGui) << "Cannot clear QML component cache on plugin reload: engine reference not set";
+		}
+	}
 
 	if (!data.isEmpty()) {
-		// try to load any resources and translation catalogues
-		// associated with the new data.
 		const QVector<GuiPlugin> prospects = data;
 		data.clear();
-		for (const GuiPlugin &p : prospects) {
-			if (loadPluginData(p)) {
+		for (GuiPlugin p : prospects) {
+			const auto old = std::find_if(unchanged.cbegin(), unchanged.cend(), [&p](const GuiPlugin &u) {
+				return u.m_name == p.m_name;
+			});
+			if (old != unchanged.cend()) {
+				// The registered resource is the old one's data.
+				p.m_resource = old->m_resource;
+				data.append(p);
+			} else if (loadPluginData(p)) {
 				qCInfo(venusGui) << "Successfully loaded data for plugin:" << p.name();
 				data.append(p);
 			} else {
@@ -1126,42 +1168,6 @@ bool GuiPluginLoader::loadPluginData(const GuiPlugin &plugin)
 	}
 
 	return true;
-}
-
-void GuiPluginLoader::unloadPluginData(bool clearCache)
-{
-	for (const GuiPlugin &plugin : std::as_const(m_plugins)) {
-		QResource::unregisterResource(reinterpret_cast<const uchar*>(plugin.m_resource.constData()));
-		const QHash<QLocale::Language, QTranslator*> hash(m_pluginTranslators.value(plugin.name()));
-		for (QTranslator *t : hash.values()) {
-			if (t) {
-				QCoreApplication::removeTranslator(t);
-				t->deleteLater();
-			}
-		}
-	}
-
-	m_currentTranslators.clear();
-	m_pluginTranslators.clear();
-
-	// Without this, every reload would leak a font registration.
-	for (int fontId : std::as_const(m_brandingFontIds)) {
-		QFontDatabase::removeApplicationFont(fontId);
-	}
-	m_brandingFontIds.clear();
-	m_branding.clear();
-
-	if (clearCache) {
-		// On a reload the QML engine caches the old compiled component bytecode under
-		// the same qrc:// URLs. Clear it so that delegates recreated after
-		// pluginsChanged() pick up fresh content from the newly registered .rcc.
-		if (m_qmlEngine) {
-			qCInfo(venusGui) << "Clearing QML component cache for plugin reload";
-			m_qmlEngine->clearComponentCache();
-		} else {
-			qCWarning(venusGui) << "Cannot clear QML component cache on plugin reload: engine reference not set";
-		}
-	}
 }
 
 void GuiPluginLoader::unloadSinglePluginData(const GuiPlugin &plugin)

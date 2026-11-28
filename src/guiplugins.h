@@ -189,7 +189,6 @@ private:
 	void populatePlugins();
 	static QColor determineColor(const QString &pluginName, const QVector<GuiPlugin> &otherPlugins);
 	bool loadPluginData(const GuiPlugin &plugin);
-	void unloadPluginData(bool clearCache);
 	void unloadSinglePluginData(const GuiPlugin &plugin);
 	void loadBrandingAndCards(QVector<GuiPlugin> *plugins);
 	void loadPendingBrandingAndCards();
@@ -343,6 +342,9 @@ private:
 	QByteArray m_resource;
 	QVector<QUrl> m_translations;
 	QVector<GuiPluginIntegration> m_integrations;
+	// A hash of the plugin's JSON other than its resource. With the resource, it tells whether a
+	// plugin of the same name has changed.
+	QByteArray m_sourceHash;
 };
 
 class GuiPluginModel : public QAbstractListModel, public QQmlParserStatus
