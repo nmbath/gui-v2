@@ -15,13 +15,14 @@ Page {
 	// Without storage for GX Apps, none of the page can be used, so it only says why.
 	readonly property bool storageUnavailable: FileExchange.isStorageReason(installAction.unavailableReason)
 
-	// The Custom Branding options: Standard, and every enabled app that has a Custom Branding.
+	// The Custom Branding options: Standard, and every app in use that has a Custom Branding, by the
+	// <name> in /GxApps/<name>. The app manager refuses any other.
 	function customBrandingOptions() {
 		//% "Standard"
 		let options = [ { display: qsTrId("settings_gxapps_custom_branding_standard"), value: "" } ]
 		for (let i = 0; i < apps.count; ++i) {
 			const app = apps.objectAt(i)
-			if (app && app.enabled && (app.components & VenusOS.GxApp_Component_CustomBranding) && app.name) {
+			if (app && app.inUse && (app.components & VenusOS.GxApp_Component_CustomBranding)) {
 				options.push({ display: app.title || app.name, value: app.name })
 			}
 		}
@@ -59,7 +60,7 @@ Page {
 		failedTitle: qsTrId("settings_gxapps_add_failed")
 	}
 
-	// Every app, to find the enabled ones with a Custom Branding.
+	// Every app, to find the ones in use with a Custom Branding.
 	Instantiator {
 		id: apps
 
@@ -71,14 +72,13 @@ Page {
 			id: app
 
 			required property string uid
-			readonly property bool enabled: enableItem.value === 1
+			readonly property string name: uid.substring(uid.lastIndexOf("/") + 1)
+			readonly property bool inUse: enableItem.value === 1
 			readonly property int components: componentsItem.value || 0
 			readonly property string title: titleItem.value || ""
-			readonly property string name: nameItem.value || ""
 			readonly property VeQuickItem enableItem: VeQuickItem { uid: app.uid + "/Enable" }
 			readonly property VeQuickItem componentsItem: VeQuickItem { uid: app.uid + "/Components" }
 			readonly property VeQuickItem titleItem: VeQuickItem { uid: app.uid + "/Title" }
-			readonly property VeQuickItem nameItem: VeQuickItem { uid: app.uid + "/Name" }
 		}
 	}
 

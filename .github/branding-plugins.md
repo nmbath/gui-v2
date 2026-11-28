@@ -38,7 +38,7 @@ Custom branding does not change:
    On a GX device, the compiler is `/opt/victronenergy/gui-v2/gui-v2-plugin-compiler.py`, once installed as described in [GUI plugins](gui-plugins.md#quick-start).
 4. Fix every problem the compiler reports, and compile again, until it succeeds. It writes the custom branding, `oemname-custom-branding.json`.
 5. Ship it as the `customBranding` component of a venus-app-manager app named `oemname`. venus-app-manager installs it as `/run/gx-apps/apps/oemname/custom-branding/oemname.json`, where the GUI reads it.
-6. Enable the app, by writing 1 to `com.victronenergy.appmanager` `/GxApps/oemname/Enable`, and select its custom branding: on the device, write `oemname` to `com.victronenergy.appmanager` `/CustomBranding`. The GUI applies only that custom branding, and none while `/CustomBranding` is empty. It follows `/CustomBranding`, and reads the file again when it changes.
+6. Enable the app, by writing 1 to `com.victronenergy.appmanager` `/GxApps/oemname/StartEnable`, and select its custom branding: on the device, write `oemname` to `com.victronenergy.appmanager` `/CustomBranding`. The GUI applies only that custom branding, and none while `/CustomBranding` is empty. It follows `/CustomBranding`, and reads the file again when it changes.
 7. Look at the device. The colors change straight away. The start-up logos and gauge animation show only when the GUI starts: restart it with `svc -d /service/start-gui && svc -u /service/start-gui`. Switch Settings -> General -> Display & Appearance -> GX display appearance between Dark and Light, and check both.
 
 To go back to Victron's look, select no custom branding: write an empty string to `/CustomBranding`.

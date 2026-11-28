@@ -7,16 +7,20 @@ import QtQuick
 import Victron.VenusOS
 
 // One GX App, as com.victronenergy.appmanager publishes it under /GxApps/<name>: enabling,
-// updating and removing it.
+// updating and removing it. The switch is the owner's choice, /StartEnable; /Enable says whether
+// the app is in use, which differs in safe mode and while the app is updated.
 Page {
 	id: root
 
 	required property string appUid
 
 	readonly property string appManagerUid: appUid.substring(0, appUid.lastIndexOf("/GxApps/"))
-	readonly property bool enabled: enableItem.value === 1
+	// The <name> in /GxApps/<name>, which /CustomBranding names.
+	readonly property string appName: appUid.substring(appUid.lastIndexOf("/") + 1)
+	// Whether the app is in use. It can only be removed while it isn't.
+	readonly property bool inUse: enableItem.value === 1
 	// The app manager refuses to disable the app whose Custom Branding is in use.
-	readonly property bool customBrandingInUse: !!nameItem.value && nameItem.value === customBrandingItem.value
+	readonly property bool customBrandingInUse: appName === customBrandingItem.value
 
 	function componentsText(components) {
 		let names = []
@@ -88,7 +92,7 @@ Page {
 		model: VisibleItemModel {
 			ListSwitch {
 				text: CommonWords.enabled
-				dataItem.uid: root.appUid + "/Enable"
+				dataItem.uid: root.appUid + "/StartEnable"
 				preferredVisible: !root.customBrandingInUse
 			}
 
@@ -97,6 +101,12 @@ Page {
 				//% "In use as Custom Branding"
 				secondaryText: qsTrId("settings_gxapp_custom_branding_in_use")
 				preferredVisible: root.customBrandingInUse
+			}
+
+			ListText {
+				//% "Current state"
+				text: qsTrId("settings_gxapp_current_state")
+				secondaryText: root.inUse ? CommonWords.enabled : CommonWords.disabled
 			}
 
 			ListText {
@@ -143,7 +153,7 @@ Page {
 			ListButton {
 				text: CommonWords.remove
 				secondaryText: CommonWords.remove
-				preferredVisible: !root.enabled
+				preferredVisible: !root.inUse
 				onClicked: Global.dialogLayer.open(removeDialogComponent)
 			}
 		}

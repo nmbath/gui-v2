@@ -43,12 +43,13 @@ Item {
 			setAppValue(app.name, "Components", 1)
 			setAppValue(app.name, "Remove", 0)
 			// An app is added disabled.
+			setAppValue(app.name, "StartEnable", 0)
 			setAppValue(app.name, "Enable", 0)
 		}
 	}
 
-	// Refuses to disable the app whose Custom Branding is in use, and removes an app whose /Remove
-	// is written 1 while it is disabled.
+	// Sets /Enable to /StartEnable, but refuses to disable the app whose Custom Branding is in use,
+	// and removes an app whose /Remove is written 1 while it isn't in use.
 	Instantiator {
 		model: VeQItemTableModel {
 			uids: [ root.serviceUid + "/GxApps" ]
@@ -58,11 +59,18 @@ Item {
 			id: app
 
 			required property string uid
-			readonly property VeQuickItem enableItem: VeQuickItem {
-				uid: app.uid + "/Enable"
+			readonly property string name: uid.substring(uid.lastIndexOf("/") + 1)
+			readonly property VeQuickItem enableItem: VeQuickItem { uid: app.uid + "/Enable" }
+			readonly property VeQuickItem startEnableItem: VeQuickItem {
+				uid: app.uid + "/StartEnable"
 				onValueChanged: {
-					if (value === 0 && MockManager.value(root.serviceUid + "/CustomBranding") === MockManager.value(app.uid + "/Name")) {
-						Qt.callLater(MockManager.setValue, app.uid + "/Enable", 1)
+					if (value === undefined) {
+						return
+					}
+					if (value === 0 && MockManager.value(root.serviceUid + "/CustomBranding") === app.name) {
+						Qt.callLater(MockManager.setValue, app.uid + "/StartEnable", 1)
+					} else if (app.enableItem.value !== value) {
+						Qt.callLater(MockManager.setValue, app.uid + "/Enable", value)
 					}
 				}
 			}
