@@ -427,23 +427,18 @@ void GuiPluginLoader::watchMqttPluginPaths()
 	}
 
 	disconnect(enabledCustomisationsItem, &VeQItem::stateChanged, this, &GuiPluginLoader::onEnabledCustomisationsSynchronized);
-	bool oldApplistBehaviour = false;
+	// The applist value is a list of { name, sha256 } entries.
 	QMap<QString, QString> enabledCustomisations;
 	const QVariantList applistValue = enabledCustomisationsItem->getValue().toList();
 	for (const QVariant &v : applistValue) {
-		if (v.typeId() == QMetaType::QString) {
-			// the old behaviour: the applist value is a list of names
-			oldApplistBehaviour = true;
-			enabledCustomisations.insert(v.toString(), QString()); // we don't know the sha256 yet.
-		} else {
-			// the new behaviour: the applist value is a list of string pairs (name + sha256)
-			const QVariantMap map = v.toMap();
-			const QString name = map.value(QStringLiteral("name")).toString();
-			const QString sha256 = map.value(QStringLiteral("sha256")).toString();
-			if (!name.isEmpty()) {
-				enabledCustomisations.insert(name, sha256);
-			}
+		const QVariantMap map = v.toMap();
+		const QString name = map.value(QStringLiteral("name")).toString();
+		const QString sha256 = map.value(QStringLiteral("sha256")).toString();
+		if (name.isEmpty() || sha256.isEmpty()) {
+			qCWarning(venusGui) << "Ignoring gui plugin list entry without a name and sha256:" << v;
+			continue;
 		}
+		enabledCustomisations.insert(name, sha256);
 	}
 
 	if (enabledCustomisations.isEmpty()) {
@@ -461,12 +456,11 @@ void GuiPluginLoader::watchMqttPluginPaths()
 
 	// Fetch only the plugins that are new, or whose sha256 has changed. A plugin that was
 	// disabled stays fetched, so that enabling it again with the same sha256 needs no fetch.
-	// A plugin whose sha256 the list doesn't give (an old dbus-flashmq) is always fetched.
 	qDeleteAll(m_mqttFetchers);
 	m_mqttFetchers.clear();
 	for (auto it = m_mqttPlugins.begin(); it != m_mqttPlugins.end();) {
 		const auto listed = enabledCustomisations.constFind(it.key());
-		if (listed != enabledCustomisations.cend() && (listed->isEmpty() || *listed != it->sha256)) {
+		if (listed != enabledCustomisations.cend() && *listed != it->sha256) {
 			it = m_mqttPlugins.erase(it);
 		} else {
 			++it;
@@ -481,13 +475,6 @@ void GuiPluginLoader::watchMqttPluginPaths()
 		VeQItem *currInfo = currCustomisation ? currCustomisation->itemChildren().value(QStringLiteral("info")) : nullptr;
 		if (!currInfo) {
 			continue; // we could retry after some time, but for now just ignore the broken plugin tree.
-		}
-
-		if (oldApplistBehaviour) {
-			// if the dbus-flashmq is old, it does not emit changes to the applist value,
-			// and instead will emit changes to the specific plugin info path
-			// (and only when explicitly prompted via a read request).
-			connect(currInfo, &VeQItem::valueChanged, this, &GuiPluginLoader::triggerWatchMqttPluginPaths, static_cast<Qt::ConnectionType>(Qt::UniqueConnection | Qt::QueuedConnection));
 		}
 
 		qCInfo(venusGui) << "Loading gui plugin:" << name << "from MQTT";
@@ -568,14 +555,9 @@ void GuiPluginMqttFetcher::start()
 	}
 
 	const QVariantMap values = m_pluginInfoItem->getValue().toMap();
-	if (m_sha256.isEmpty()) {
-		m_sha256 = values.value(QStringLiteral("sha256")).toString();
-	}
 	m_chunkCount = values.value(QStringLiteral("chunk_count")).toInt();
-	if (m_sha256.isEmpty() || m_chunkCount <= 0) {
-		qCWarning(venusGui) << "Plugin" << m_name << "info item is missing required fields:"
-			<< "sha256:" << (m_sha256.isEmpty() ? QStringLiteral("<missing>") : m_sha256)
-			<< "chunk_count:" << m_chunkCount;
+	if (m_chunkCount <= 0) {
+		qCWarning(venusGui) << "Plugin" << m_name << "info item has no chunk_count";
 		m_timeout.stop();
 		m_finished = true;
 		Q_EMIT failed();
