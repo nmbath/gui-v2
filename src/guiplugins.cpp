@@ -568,6 +568,9 @@ void GuiPluginMqttFetcher::start()
 	VeQItem *chunksItem = m_pluginBaseItem->itemGetOrCreate(QStringLiteral("Chunks"));
 	for (int i = 0; i < m_chunkCount; ++i) {
 		VeQItem *chunkItem = chunksItem->itemGetOrCreate(QStringLiteral("%1").arg(i));
+		// The item may still hold a chunk of an earlier version of the plugin. Clear it, so that
+		// only the reply to the request below is used.
+		chunkItem->produceValue(QVariant(), VeQItem::Requested);
 		m_chunkItems.insert(i, qMakePair(chunkItem, QByteArray())); // clear all chunks.
 	}
 
