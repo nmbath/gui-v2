@@ -459,19 +459,21 @@ void GuiPluginLoader::watchMqttPluginPaths()
 		return;
 	}
 
-	// Fetch only the plugins that are new, or whose sha256 has changed. A plugin whose sha256
-	// the list doesn't give (an old dbus-flashmq) is always fetched.
+	// Fetch only the plugins that are new, or whose sha256 has changed. A plugin that was
+	// disabled stays fetched, so that enabling it again with the same sha256 needs no fetch.
+	// A plugin whose sha256 the list doesn't give (an old dbus-flashmq) is always fetched.
 	qDeleteAll(m_mqttFetchers);
 	m_mqttFetchers.clear();
 	for (auto it = m_mqttPlugins.begin(); it != m_mqttPlugins.end();) {
-		const QString sha256 = enabledCustomisations.value(it.key());
-		if (sha256.isEmpty() || sha256 != it->sha256) {
+		const auto listed = enabledCustomisations.constFind(it.key());
+		if (listed != enabledCustomisations.cend() && (listed->isEmpty() || *listed != it->sha256)) {
 			it = m_mqttPlugins.erase(it);
 		} else {
 			++it;
 		}
 	}
-	for (const QString &name : enabledCustomisations.keys()) {
+	const QStringList enabled = enabledCustomisations.keys();
+	for (const QString &name : enabled) {
 		if (m_mqttPlugins.contains(name)) {
 			continue;
 		}
@@ -492,25 +494,25 @@ void GuiPluginLoader::watchMqttPluginPaths()
 		GuiPluginMqttFetcher *currFetcher = new GuiPluginMqttFetcher(name, enabledCustomisations.value(name), currCustomisation, currInfo, this);
 		m_mqttFetchers.append(currFetcher);
 		connect(currFetcher, &GuiPluginMqttFetcher::failed,
-				this, [this, currFetcher] {
+				this, [this, currFetcher, enabled] {
 					qCWarning(venusGui) << "Failed to load plugin: " << currFetcher->name() << " from MQTT";
 					m_mqttFetchers.removeOne(currFetcher);
 					if (m_mqttFetchers.isEmpty()) {
 						qCInfo(venusGui) << "All other plugin data loaded, attempting to initialise...";
-						initMqttPlugins(m_mqttPlugins);
+						initMqttPlugins(enabled);
 					} else {
 						m_mqttFetchers.first()->start();
 					}
 					currFetcher->deleteLater();
 				});
 		connect(currFetcher, &GuiPluginMqttFetcher::succeeded,
-				this, [this, currFetcher] {
+				this, [this, currFetcher, enabled] {
 					m_mqttFetchers.removeOne(currFetcher);
 					m_mqttPlugins.insert(currFetcher->name(), { currFetcher->sha256(), currFetcher->pluginPath(),
 							QString::fromUtf8(currFetcher->data()) });
 					if (m_mqttFetchers.isEmpty()) {
 						qCInfo(venusGui) << "All plugin data loaded, attempting to initialise...";
-						initMqttPlugins(m_mqttPlugins);
+						initMqttPlugins(enabled);
 					} else {
 						m_mqttFetchers.first()->start();
 					}
@@ -529,16 +531,18 @@ void GuiPluginLoader::watchMqttPluginPaths()
 		m_mqttFetchers.first()->start();
 	} else {
 		// Nothing new or changed to fetch: the plugins are those already fetched, if any.
-		initMqttPlugins(m_mqttPlugins);
+		initMqttPlugins(enabled);
 	}
 }
 
-void GuiPluginLoader::initMqttPlugins(const QHash<QString, MqttPlugin> &plugins)
+void GuiPluginLoader::initMqttPlugins(const QStringList &enabled)
 {
-	m_mqttPlugins = plugins;
 	m_pluginDirData.clear();
-	for (const MqttPlugin &plugin : plugins) {
-		m_pluginDirData.insert(plugin.path, QStringList() << plugin.json);
+	for (const QString &name : enabled) {
+		const auto plugin = m_mqttPlugins.constFind(name);
+		if (plugin != m_mqttPlugins.cend()) {
+			m_pluginDirData.insert(plugin->path, QStringList() << plugin->json);
+		}
 	}
 	// populatePlugins() follows only if the plugins' JSON changed.
 	initPlugins();

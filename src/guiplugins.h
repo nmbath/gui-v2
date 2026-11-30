@@ -205,15 +205,15 @@ private:
 	QMap<QString, QStringList> m_pluginDirData;
 	QVector<GuiPluginMqttFetcher*> m_mqttFetchers;
 	// Over MQTT: each plugin fetched, by name, with the sha256 it was fetched for, so that only
-	// a new or changed plugin is fetched again.
+	// a new or changed plugin is fetched again. A disabled plugin is kept too.
 	struct MqttPlugin {
 		QString sha256;
 		QString path;
 		QString json;
 	};
 	QHash<QString, MqttPlugin> m_mqttPlugins;
-	// Makes these the plugins fetched over MQTT, and initialises the plugins from them.
-	void initMqttPlugins(const QHash<QString, MqttPlugin> &plugins);
+	// Initialises the plugins from those fetched over MQTT that are enabled.
+	void initMqttPlugins(const QStringList &enabled);
 	QTimer m_invokeOnceTimer;
 	QTimer m_timeoutTimer;
 	bool m_busy = true;
