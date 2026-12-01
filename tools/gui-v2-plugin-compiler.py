@@ -1133,10 +1133,16 @@ CUSTOM_BRANDING_COMPONENT_DIRECTORY = 'custom-branding'
 def gx_install_command(name, host, key_path, component=PLUGIN_COMPONENT_DIRECTORY):
     """Returns (ssh argv, remote JSON path) for a testing install. Does not run ssh.
 
-    Connects as root with key_path. The remote command reads the JSON on stdin and writes
-    it over /run/gx-apps/apps/<name>/<component>/<name>.json, the file of an app that
+    Connects as root with key_path. The remote command reads the JSON on stdin and puts it
+    over /run/gx-apps/apps/<name>/<component>/<name>.json, the file of an app that
     venus-app-manager has installed with that component. It refuses if that folder is not
-    there: the app must be added, and enabled or selected, with the app manager first.
+    there: the app must be added with the app manager first.
+
+    The GUI reads the file only when it starts to use it, so the app is taken out of use while
+    the file is replaced, with com.victronenergy.appmanager, and then put back:
+    - a gui-v2 plugin: if /GxApps/<name>/StartEnable is 1, it is set to 0, and set back to 1.
+    - a custom branding: if /CustomBranding names the app, it is set to empty, and back.
+    An app that is not enabled, or a custom branding that is not selected, is only copied.
     """
     host = host.strip()
     if host.startswith('root@'):
@@ -1152,11 +1158,50 @@ def gx_install_command(name, host, key_path, component=PLUGIN_COMPONENT_DIRECTOR
         raise ValueError('unknown component %r' % component)
     component_dir = GX_APPS_DIR + '/' + name + '/' + component
     remote_json = component_dir + '/' + name + '.json'
-    quoted = [shlex.quote(path) for path in (component_dir, component_dir, remote_json)]
+    directory = shlex.quote(component_dir)
+    target = shlex.quote(remote_json)
+    new = shlex.quote(remote_json + '.new')
+    dbus = 'dbus-send --system --print-reply --dest=com.victronenergy.appmanager '
+
+    def value(path):
+        # As dbus-send prints it: 1, or "name" for a string.
+        return ('"$(' + dbus + path + " com.victronenergy.BusItem.GetValue 2>/dev/null"
+                " | tail -n1 | awk '{print $NF}')\"")
+
+    def set_value(path, variant):
+        # The app manager replies 0 when it accepts the value. dbus-send succeeds either way.
+        return ('[ "$(' + dbus + path + ' com.victronenergy.BusItem.SetValue ' + variant +
+                " 2>/dev/null | tail -n1 | awk '{print $NF}')\" = 0 ]")
+
+    if component == PLUGIN_COMPONENT_DIRECTORY:
+        path = '/GxApps/' + name + '/StartEnable'
+        in_use = '[ ' + value(path) + ' = 1 ]'
+        stop = set_value(path, 'variant:int32:0')
+        start = set_value(path, 'variant:int32:1')
+        # Until the app manager has taken the app out of use, for at most 10 seconds.
+        wait = ('i=0; while [ ' + value('/GxApps/' + name + '/Enable') + ' = 1 ] && [ $i -lt 50 ]; '
+                'do sleep 0.2; i=$((i+1)); done; ')
+    else:
+        in_use = '[ ' + value('/CustomBranding') + ' = \'"' + name + '"\' ]'
+        stop = set_value('/CustomBranding', 'variant:string:')
+        start = set_value('/CustomBranding', 'variant:string:' + name)
+        wait = ''
     script = (
-        'if [ ! -d %s ]; then '
-        'echo "ERROR: %s does not exist: add the app with venus-app-manager first" >&2; exit 1; '
-        'fi && cat > %s' % tuple(quoted))
+        'if [ ! -d ' + directory + ' ]; then '
+        'echo "ERROR: ' + component_dir + ' does not exist: add the app with venus-app-manager first" >&2; '
+        'exit 1; fi; '
+        'cat > ' + new + ' || { rm -f ' + new + '; exit 1; }; '
+        'USED=0; if ' + in_use + '; then USED=1; fi; '
+        'if [ $USED = 1 ]; then '
+        + stop + ' || { rm -f ' + new + '; '
+        'echo "ERROR: the app manager refused to take the app out of use" >&2; exit 1; }; '
+        + wait + 'sleep 1; fi; '
+        # Over the file, not in its place, so it keeps the app manager's owner and mode.
+        'cat ' + new + ' > ' + target + ' || { rm -f ' + new + '; '
+        'if [ $USED = 1 ]; then ' + start + '; fi; exit 1; }; rm -f ' + new + '; '
+        'if [ $USED = 1 ]; then '
+        + start + ' || { echo "ERROR: the app manager refused to put the app back in use" >&2; exit 1; }; '
+        'fi')
     argv = ['ssh', '-i', key_path] + _SSH_OPTIONS + ['root@' + host, script]
     return argv, remote_json
 

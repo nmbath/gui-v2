@@ -280,9 +280,37 @@ class GxInstallCommandTest(unittest.TestCase):
         script = argv[-1]
         self.assertIn('[ ! -d /run/gx-apps/apps/OemName/gui-v2 ]', script)
         self.assertIn('add the app with venus-app-manager first', script)
-        self.assertIn('cat > /run/gx-apps/apps/OemName/gui-v2/OemName.json', script)
+        self.assertIn('cat > /run/gx-apps/apps/OemName/gui-v2/OemName.json.new', script)
+        self.assertIn('cat /run/gx-apps/apps/OemName/gui-v2/OemName.json.new > '
+                      '/run/gx-apps/apps/OemName/gui-v2/OemName.json', script)
         self.assertNotIn('mkdir', script)
         self.assertNotIn('ln ', script)
+
+    def test_takes_an_enabled_plugin_out_of_use_while_it_is_replaced(self):
+        argv, _remote_json = compiler.gx_install_command('OemName', 'gx.local', 'key')
+        script = argv[-1]
+        get = '/GxApps/OemName/StartEnable com.victronenergy.BusItem.GetValue'
+        stop = '/GxApps/OemName/StartEnable com.victronenergy.BusItem.SetValue variant:int32:0'
+        start = '/GxApps/OemName/StartEnable com.victronenergy.BusItem.SetValue variant:int32:1'
+        copy = 'cat /run/gx-apps/apps/OemName/gui-v2/OemName.json.new > '
+        self.assertIn(get, script)
+        self.assertLess(script.index(stop), script.index(copy))
+        self.assertLess(script.index('/GxApps/OemName/Enable com.victronenergy.BusItem.GetValue'), script.index(copy))
+        self.assertLess(script.index(copy), script.rindex(start))
+        # A refusal is in the reply, not in the exit code of dbus-send.
+        self.assertIn("awk '{print $NF}')\" = 0 ]", script)
+        self.assertNotIn('/CustomBranding', script)
+
+    def test_deselects_a_selected_custom_branding_while_it_is_replaced(self):
+        argv, _remote_json = compiler.gx_install_command('OemName', 'gx.local', 'key', 'custom-branding')
+        script = argv[-1]
+        stop = '/CustomBranding com.victronenergy.BusItem.SetValue variant:string: '
+        start = '/CustomBranding com.victronenergy.BusItem.SetValue variant:string:OemName '
+        copy = 'cat /run/gx-apps/apps/OemName/custom-branding/OemName.json.new > '
+        self.assertIn("= '\"OemName\"' ]", script)
+        self.assertLess(script.index(stop), script.index(copy))
+        self.assertLess(script.index(copy), script.rindex(start))
+        self.assertNotIn('StartEnable', script)
 
     def test_custom_branding_goes_in_its_own_folder(self):
         _argv, remote_json = compiler.gx_install_command('OemName', 'gx.local', 'key', 'custom-branding')

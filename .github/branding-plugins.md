@@ -43,7 +43,7 @@ Custom branding does not change:
 
 To go back to Victron's look, select no custom branding: write an empty string to `/CustomBranding`.
 
-While you work on a custom branding, add `--install <gx-host> --ssh-key <private-key>` to the compile command. It copies `oemname-custom-branding.json` over the installed app's custom branding, as `/run/gx-apps/apps/oemname/custom-branding/oemname.json`, and the GUI applies it again if it is the selected custom branding. `/CustomBranding` can only name an enabled app that has a custom branding, so add and enable the app once first.
+While you work on a custom branding, add `--install <gx-host> --ssh-key <private-key>` to the compile command. It copies `oemname-custom-branding.json` over the installed app's custom branding, as `/run/gx-apps/apps/oemname/custom-branding/oemname.json`. If it is the selected custom branding, it first sets `/CustomBranding` to empty, and then back to `oemname`, so the GUI applies the new file: the standard look shows for a moment. `/CustomBranding` can only name an enabled app that has a custom branding, so add and enable the app once first.
 
 A plugin can have a custom branding and other integrations, such as a settings page. Compile it with `--branding Branding.qml` and the other options together. The compiler then writes two files: `oemname-gui-v2.json`, the plugin, without the branding, and `oemname-custom-branding.json`, the custom branding. Ship them as the app's `gui` and `customBranding` components. Put `Branding.qml` and its files in a subdirectory, such as `custom-branding/`, so that they are not also packed into the plugin, which packs the image and font files at the top of the directory. A branding in a plugin file is never applied.
 
