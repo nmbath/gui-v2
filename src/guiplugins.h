@@ -210,7 +210,6 @@ private:
 	QString m_customBrandingMapRoot;
 	int m_customBrandingLoadCount = 0;
 	QPointer<VeQItem> m_selectedCustomBrandingItem;
-	QFileSystemWatcher *m_customBrandingWatcher = nullptr;
 	QTimer m_customBrandingTimer;
 	// Over MQTT: GuiCustomizations/CustomBranding/info, the fetch in progress, and the sha256 of
 	// the custom branding applied.

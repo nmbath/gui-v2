@@ -1334,25 +1334,9 @@ void GuiPluginLoader::loadCustomBrandingFile()
 	const QString selectedBranding = m_selectedCustomBrandingItem ? m_selectedCustomBrandingItem->getValue().toString() : QString();
 	const QString path = customBrandingFilePath(selectedBranding);
 
-	// Follow the selected custom branding's file, and the apps folder, where an upgrade replaces its folder.
-	delete m_customBrandingWatcher;
-	m_customBrandingWatcher = nullptr;
-	if (!path.isEmpty()) {
-		QStringList watched;
-		for (const QString &dir : { gxAppsDir, QFileInfo(path).absolutePath() }) {
-			if (QFileInfo(dir).isDir()) {
-				watched.append(dir);
-			}
-		}
-		if (QFileInfo(path).isFile()) {
-			watched.append(path);
-		}
-		if (!watched.isEmpty()) {
-			m_customBrandingWatcher = new QFileSystemWatcher(watched, this);
-			connect(m_customBrandingWatcher, &QFileSystemWatcher::directoryChanged, &m_customBrandingTimer, qOverload<>(&QTimer::start));
-			connect(m_customBrandingWatcher, &QFileSystemWatcher::fileChanged, &m_customBrandingTimer, qOverload<>(&QTimer::start));
-		}
-	} else if (!selectedBranding.isEmpty()) {
+	// The file is read only when /CustomBranding changes: the app manager publishes it empty while
+	// the app is updated, and then names the app again, so nothing needs watching.
+	if (path.isEmpty() && !selectedBranding.isEmpty()) {
 		qCWarning(venusGui) << "Ignoring the selected custom branding" << selectedBranding << ": it is not a valid name";
 	}
 
