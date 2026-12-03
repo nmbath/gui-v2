@@ -212,6 +212,20 @@ namespace {
 #endif
 	}
 
+	// Whether a plugin's integrations include a custom branding integration and another type.
+	bool mixesBrandingWithOtherIntegrations(const QJsonArray &integrations) {
+		bool branding = false;
+		bool other = false;
+		for (const QJsonValue &integration : integrations) {
+			if (integration.toObject().value(QStringLiteral("type")).toInt(0) == GuiPluginLoader::Branding) {
+				branding = true;
+			} else {
+				other = true;
+			}
+		}
+		return branding && other;
+	}
+
 	// The Victron.GuiPlugins module version of this build. cmake/ModuleGuiPlugins.cmake sets it.
 	constexpr int GuiPluginsModuleMajorVersion = VICTRON_GUIPLUGINS_VERSION_MAJOR;
 	constexpr int GuiPluginsModuleMinorVersion = VICTRON_GUIPLUGINS_VERSION_MINOR;
@@ -1131,6 +1145,14 @@ QVector<GuiPlugin> GuiPluginLoader::pluginsFromJson(const QString &pluginsJson)
 			continue;
 		}
 
+		// A custom branding plugin brands the GUI and does nothing else, so that selecting
+		// or dropping a custom branding never adds or removes anything else.
+		if (mixesBrandingWithOtherIntegrations(iva.toArray())) {
+			qCWarning(venusGui) << "Ignoring plugin at index" << i << ":" << pluginName
+				<< "- a plugin with a custom branding integration cannot have other integrations";
+			continue;
+		}
+
 		const QVector<GuiPluginIntegration> integrations = parseIntegrations(plugin, pluginName);
 
 		if (integrations.size() == 0) {
@@ -1198,13 +1220,8 @@ void GuiPluginLoader::populatePlugins()
 	for (const GuiPlugin &plugin : std::as_const(removed)) {
 		unloadSinglePluginData(plugin);
 	}
-	// The branding is created again below, from whichever plugin provides it now. Without this,
-	// every reload would leak a font registration.
-	for (int fontId : std::as_const(m_brandingFontIds)) {
-		QFontDatabase::removeApplicationFont(fontId);
-	}
-	m_brandingFontIds.clear();
-	m_branding.clear();
+	// The branding is created again below, from whichever plugin provides it now.
+	clearBranding();
 	// The QML engine keeps a removed or changed plugin's compiled components under its qrc://
 	// URLs, so it must forget them; a plugin that was only added needs no such clearing.
 	if (!removed.isEmpty() && !firstTimeInit) {
@@ -1409,6 +1426,16 @@ void GuiPluginLoader::loadPendingBrandingAndCards()
 	applyBranding();
 }
 
+void GuiPluginLoader::clearBranding()
+{
+	// Without this, every change of branding would leak a font registration.
+	for (int fontId : std::as_const(m_brandingFontIds)) {
+		QFontDatabase::removeApplicationFont(fontId);
+	}
+	m_brandingFontIds.clear();
+	m_branding.clear();
+}
+
 void GuiPluginLoader::applyBranding()
 {
 	// The Branding files are read once the QML engine is known.
@@ -1418,6 +1445,8 @@ void GuiPluginLoader::applyBranding()
 
 	ThemeSingleton *theme = ThemeSingleton::create();
 	if (!m_branding.isEmpty() || !theme->pluginBranding().isEmpty()) {
+		qCInfo(venusGui) << "Applying custom branding:"
+			<< (m_branding.isEmpty() ? QStringLiteral("none") : m_branding.first().pluginName);
 		theme->setPluginBranding(m_branding);
 	}
 }

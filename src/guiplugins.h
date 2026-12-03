@@ -201,6 +201,7 @@ private:
 	void unloadSinglePluginData(const GuiPlugin &plugin);
 	void loadBrandingAndCards(QVector<GuiPlugin> *plugins);
 	void loadPendingBrandingAndCards();
+	void clearBranding();
 	void applyBranding();
 	bool installPluginTranslatorForLanguage(const QString &pluginName, QLocale::Language language);
 	QString m_pluginsJson;
@@ -262,6 +263,8 @@ There are currently 6 supported types of integrations:
 		- the url is a Branding.qml file (Victron.Branding module)
 		  whose colors, fonts and splash logos override the
 		  built-in ones. The loader reads it once and destroys it.
+		  A plugin that has a custom branding integration may have no
+		  other type of integration.
 		  Only the first custom branding plugin in load order is enabled.
 		  A later plugin that has a custom branding integration is not enabled.
 
