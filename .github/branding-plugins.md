@@ -168,6 +168,8 @@ The installer's details are the details of the app's maker, `--company`, `--comp
 
 The builder needs a custom branding plugin, `--logo` or `--ssh-key`, or more than one of these.
 
+On the GX device, venus-app-manager publishes the installer's details. While the company name and the logo are set, gui-v2 shows the logo in the status bar. In the landscape layout, the logo is shown on every page in the navigation bar, but not on the pages opened from them. In the portrait layout, it is shown only on the Brief page, in place of the page's title. A click on the logo shows the details, but not the company address. In the landscape layout, a QR code for the website is shown beside the details. In the portrait layout, there is no QR code. In the remote console in a web browser, there is no QR code, and the website is a link. The link opens only an `http://` or `https://` address, or a website with no scheme, such as `www.example.com`, which it opens with `https://`. gui-v2 draws the logo in its own colors. Draw it for a dark background: in the Light color scheme, gui-v2 inverts its lightness, so dark becomes light and light becomes dark, and each color keeps its hue.
+
 For example, from the gui-v2 source directory, with the installer's logo in `company-logo.svg`:
 
 ```

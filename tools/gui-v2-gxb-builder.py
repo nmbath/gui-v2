@@ -195,7 +195,8 @@ def main(argv=None):
         'installer details', 'The installer\'s details are the details of the app\'s maker, --company, '
                              '--company-address, --contact, --email, --website and --phone, with the '
                              'company logo.')
-    installer.add_argument('--logo', metavar='FILE', default='', help='The company logo')
+    installer.add_argument('--logo', metavar='FILE', default='',
+                           help='The company logo, drawn for a dark background')
     args = parser.parse_args(argv)
 
     try:
