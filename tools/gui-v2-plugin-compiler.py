@@ -782,8 +782,8 @@ def strip_empty_sources(tsFiles):
 
 
 # A plugin name is a directory name, a JSON file name, a qrc prefix and a translation stem.
-# The GUI rejects the same names. See GuiPluginLoader::checkPluginName().
-_PLUGIN_NAME_RE = re.compile(r'[A-Za-z][A-Za-z0-9_]{0,63}\Z')
+# gui-v2 rejects the same names. See GuiPluginLoader::checkPluginName().
+_PLUGIN_NAME_RE = re.compile(r'[A-Za-z][A-Za-z0-9]{0,31}\.[A-Za-z][A-Za-z0-9]{0,31}\Z')
 _GX_HOST_RE = re.compile(r'[A-Za-z0-9][A-Za-z0-9.-]*\Z')
 _SSH_OPTIONS = ['-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes', '-o', 'StrictHostKeyChecking=accept-new']
 
@@ -792,8 +792,8 @@ def plugin_name_error(name):
     """Returns an error if name is not a valid plugin name, or None."""
     if _PLUGIN_NAME_RE.fullmatch(name):
         return None
-    return ('plugin name %r must start with a letter, contain only letters, digits and underscores, '
-            'and be at most 64 characters' % name)
+    return ('plugin name %r must be <AppId>.<PluginName>, where each part starts with a letter, '
+            'contains only letters and digits, and is at most 32 characters' % name)
 
 
 def gx_install_command(name, host, key_path):
@@ -933,7 +933,8 @@ if __name__ == '__main__':
 
     parser.add_argument('--rcc', nargs='?', default='') # debugging only...
     parser.add_argument('-n', '--name', default=os.path.basename(os.getcwd()),
-                        help='Plugin name: a letter, then letters, digits and underscores, at most 64 characters')
+                        help='Plugin name: <AppId>.<PluginName>. Each part is a letter, then letters '
+                             'and digits, at most 32 characters')
     parser.add_argument('-v', '--version', default='1.0', help='The version of your plugin')
     parser.add_argument('-z', '--min-required-version', default='', help='The minimum gui-v2 version required for the plugin')
     parser.add_argument('-x', '--max-required-version', default='', help='The maximum gui-v2 version compatible with this plugin')

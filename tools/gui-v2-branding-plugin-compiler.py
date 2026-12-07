@@ -544,7 +544,8 @@ def main(argv=None):
         description='Compiles a Branding plugin for gui-v2')
     parser.add_argument('--rcc', nargs='?', default='')
     parser.add_argument('-n', '--name', default=os.path.basename(os.getcwd()),
-                        help='Plugin name: a letter, then letters, digits and underscores, at most 64 characters')
+                        help='Plugin name: <AppId>.<PluginName>. Each part is a letter, then letters '
+                             'and digits, at most 32 characters')
     parser.add_argument('-v', '--version', default='1.0', help='The version of your plugin')
     parser.add_argument('-z', '--min-required-version', default='', help='The minimum gui-v2 version required for the plugin')
     parser.add_argument('-x', '--max-required-version', default='', help='The maximum gui-v2 version compatible with this plugin')
