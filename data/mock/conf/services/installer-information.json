@@ -1,0 +1,12 @@
+{
+    "com.victronenergy.appmanager": {
+        "/DeviceInstance": 0,
+        "/InstallerInformation/CompanyName": "Example Installations",
+        "/InstallerInformation/ContactName": "Jo Example",
+        "/InstallerInformation/ContactEmail": "support@example.com",
+        "/InstallerInformation/CompanySite": "https://www.example.com",
+        "/InstallerInformation/Telephone": "+31 20 123 4567",
+        "/InstallerInformation/Logo": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyODUiIGhlaWdodD0iNTQiIHZpZXdCb3g9IjAgMCAyODUgNTQiPjxwYXRoIGQ9Ik0yNyAzIDQ3Ljc4NSAxNVYzOUwyNyA1MSA2LjIxNSAzOVYxNVoiIGZpbGw9IiNGMjhDMjgiIHN0cm9rZT0iIzFBMUExQSIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PGcgZmlsbD0iI0ZGRkZGRiIgZmlsbC1ydWxlPSJldmVub2RkIj48cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3MCAxMikiIGQ9Ik0wIDBIMjJWNUg1VjEyLjVIMjBWMTcuNUg1VjI1SDIyVjMwSDBaIi8+PHBhdGggdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTggMTIpIiBkPSJNMCAwSDZMMjIgMzBIMTZaTTE2IDBIMjJMNiAzMEgwWiIgZmlsbC1ydWxlPSJub256ZXJvIi8+PHBhdGggdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTI2IDEyKSIgZD0iTTAgMzAgOCAwSDE0TDIyIDMwSDE2LjVMMTQuOSAyNEg3LjFMNS41IDMwWk0xMSA5LjM3NSAxMy44MzMgMjBIOC4xNjdaIi8+PHBhdGggdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTU0IDEyKSIgZD0iTTAgMzBWMEg1LjVMMTEgMTIgMTYuNSAwSDIyVjMwSDE3VjExTDEyLjUgMjFIOS41TDUgMTFWMzBaIi8+PHBhdGggdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTgyIDEyKSIgZD0iTTAgMEgxM0E4LjUgOC41IDAgMCAxIDEzIDE3SDVWMzBIMFpNNSA1SDEzQTMuNSAzLjUgMCAwIDEgMTMgMTJINVoiLz48cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyMTAgMTIpIiBkPSJNMCAwSDVWMjVIMjFWMzBIMFoiLz48cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyMzcgMTIpIiBkPSJNMCAwSDIyVjVINVYxMi41SDIwVjE3LjVINVYyNUgyMlYzMEgwWiIvPjwvZz48L3N2Zz4=",
+        "/InstallerInformation/Icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMCAwIDU0IDU0Ij48cGF0aCBkPSJNMjcgMyA0Ny43ODUgMTVWMzlMMjcgNTEgNi4yMTUgMzlWMTVaIiBmaWxsPSIjRjI4QzI4IiBzdHJva2U9IiMxQTFBMUEiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg=="
+    }
+}

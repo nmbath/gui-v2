@@ -83,9 +83,22 @@ Item { // Doesn't need to be a FocusScope, as we don't need key navigation in po
 			icon.source: Services.notifications.statusBarNotificationIconSource
 
 			Layout.alignment: Qt.AlignTop
-			KeyNavigation.right: quickAccessView
+			KeyNavigation.right: installerButton
 
 			onClicked: Global.mainView.goToNotificationsPage()
+		}
+
+		InstallerButton {
+			id: installerButton
+
+			leftInset: Theme.geometry_statusBar_spacing / 2
+			rightInset: Theme.geometry_statusBar_spacing / 2
+			bottomInset: Theme.geometry_statusBar_spacing
+			enabled: !breadcrumbs.visible && (Services.installerInformation?.available ?? false)
+			visible: enabled
+
+			Layout.alignment: Qt.AlignTop
+			KeyNavigation.right: quickAccessView
 		}
 
 		QuickAccessView {

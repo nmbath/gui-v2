@@ -45,6 +45,18 @@ FocusScope {
 		}
 	}
 
+	InstallerButton {
+		id: installerButton
+
+		// Expand clickable area on left and bottom edges.
+		leftInset: Theme.geometry_statusBar_horizontalMargin
+		bottomInset: Theme.geometry_statusBar_spacing
+
+		enabled: !root.pageStack.opened && (Services.installerInformation?.available ?? false)
+		visible: enabled
+		KeyNavigation.right: quickAccessView
+	}
+
 	StatusBarButton {
 		id: backButton
 
@@ -69,18 +81,19 @@ FocusScope {
 	QuickAccessView {
 		id: quickAccessView
 
-		width: clockLabel.x - parent.x
+		anchors.left: installerButton.visible ? installerButton.right : parent.left
+		width: clockLabel.x - x
 		height: Theme.geometry_statusBar_button_height
 
 		model: Global.mainView?.cardsLoader.quickAccessModel ?? null
 
 		// Expand clickable area on left edge if this is the left-most button, and on right and bottom edges.
-		firstLeftInset: Theme.geometry_statusBar_horizontalMargin
+		firstLeftInset: installerButton.visible ? 0 : Theme.geometry_statusBar_horizontalMargin
 		lastRightInset: Theme.geometry_statusBar_spacing
 
 		visible: !root.pageStack.opened
 
-		KeyNavigation.left: backButton
+		KeyNavigation.left: installerButton.visible ? installerButton : backButton
 		KeyNavigation.right: wifiButton
 
 		onActiveFocusChanged: {
@@ -320,7 +333,7 @@ FocusScope {
 		enabled: Global.keyNavigationEnabled
 		function onActiveFocusItemChanged() {
 			if (Global.main.activeFocusItem === root) {
-				for (const button of [backButton, quickAccessView.firstFocusableButton, breadcrumbs, notificationButton, alarmButton, rightButton, sleepButton]) {
+				for (const button of [installerButton, backButton, quickAccessView.firstFocusableButton, breadcrumbs, notificationButton, alarmButton, rightButton, sleepButton]) {
 					if (button.enabled) {
 						// forceActiveFocus() also focuses the QuickAccessView scope that holds its buttons.
 						button.forceActiveFocus()
