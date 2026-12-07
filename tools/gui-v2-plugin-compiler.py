@@ -781,9 +781,10 @@ def strip_empty_sources(tsFiles):
             print("    failed to process", filename, e, file=sys.stderr)
 
 
-# A plugin name is a directory name, a JSON file name, a qrc prefix and a translation stem.
-# The GUI rejects the same names. See GuiPluginLoader::checkPluginName().
-_PLUGIN_NAME_RE = re.compile(r'[A-Za-z][A-Za-z0-9_]{0,63}\Z')
+# A plugin name is <AppId>.<PluginName>. It is the JSON file name, the qrc prefix and the
+# translation stem. gui-v2 rejects the same names. See GuiPluginLoader::checkPluginName().
+_NAME_PART_RE = re.compile(r'[A-Za-z][A-Za-z0-9]{0,31}\Z')
+_PLUGIN_NAME_RE = re.compile(r'[A-Za-z][A-Za-z0-9]{0,31}\.[A-Za-z][A-Za-z0-9]{0,31}\Z')
 _GX_HOST_RE = re.compile(r'[A-Za-z0-9][A-Za-z0-9.-]*\Z')
 _SSH_OPTIONS = ['-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes', '-o', 'StrictHostKeyChecking=accept-new']
 
@@ -792,8 +793,49 @@ def plugin_name_error(name):
     """Returns an error if name is not a valid plugin name, or None."""
     if _PLUGIN_NAME_RE.fullmatch(name):
         return None
-    return ('plugin name %r must start with a letter, contain only letters, digits and underscores, '
-            'and be at most 64 characters' % name)
+    return ('plugin name %r must be <AppId>.<PluginName>, where each part starts with a letter, '
+            'contains only letters and digits, and is at most 32 characters' % name)
+
+
+def name_part_error(value, what):
+    """Returns an error if value is not a valid app ID or plugin name, or None."""
+    if _NAME_PART_RE.fullmatch(value):
+        return None
+    return ('%s %r must start with a letter, contain only letters and digits, '
+            'and be at most 32 characters' % (what, value))
+
+
+def resolved_plugin_name(app_id, name):
+    """Returns (<AppId>.<PluginName>, None), or (None, error).
+
+    app_id identifies the app. name is this plugin's own name, not the app's display name and not
+    the working directory.
+    """
+    errors = []
+    if not app_id:
+        errors.append('--app-id is required')
+    else:
+        error = name_part_error(app_id, 'app ID')
+        if error:
+            errors.append(error)
+    if not name:
+        errors.append('--name is required')
+    else:
+        error = name_part_error(name, 'plugin name')
+        if error:
+            errors.append(error)
+    if errors:
+        return None, '; '.join(errors)
+    return app_id + '.' + name, None
+
+
+def set_plugin_name(args):
+    """Sets args.name to <AppId>.<PluginName>. Stops the compiler if either part is missing or invalid."""
+    plugin_name, error = resolved_plugin_name(args.app_id, args.name)
+    if error:
+        print("\n\nERROR:", error)
+        sys.exit(1)
+    args.name = plugin_name
 
 
 def gx_install_command(name, host, key_path):
@@ -932,8 +974,11 @@ if __name__ == '__main__':
         description='Compiles plugins for gui-v2 into json files')
 
     parser.add_argument('--rcc', nargs='?', default='') # debugging only...
-    parser.add_argument('-n', '--name', default=os.path.basename(os.getcwd()),
-                        help='Plugin name: a letter, then letters, digits and underscores, at most 64 characters')
+    parser.add_argument('--app-id', default='',
+                        help='The app ID: a letter, then letters and digits, at most 32 characters')
+    parser.add_argument('-n', '--name', default='',
+                        help='The plugin\'s own name: a letter, then letters and digits, at most 32 '
+                             'characters. The plugin name is the app ID, a dot, and this name')
     parser.add_argument('-v', '--version', default='1.0', help='The version of your plugin')
     parser.add_argument('-z', '--min-required-version', default='', help='The minimum gui-v2 version required for the plugin')
     parser.add_argument('-x', '--max-required-version', default='', help='The maximum gui-v2 version compatible with this plugin')
@@ -965,7 +1010,7 @@ if __name__ == '__main__':
                         help='Private key for --install. Required with --install')
     parser.add_argument('--options', metavar='FILE', default='',
                         help='A JSON file of options, keyed by their long names without "--", for example '
-                             '{"settings": "Page.qml", "devicelist": ["0x106", "Device.qml", "Title"]}. '
+                             '{"app-id": "MyApp", "name": "PluginName", "settings": "Page.qml"}. '
                              'An option given on the command line replaces the one in the file')
 
     args = parser.parse_args()
@@ -979,13 +1024,7 @@ if __name__ == '__main__':
         completed = subprocess.run([sys.executable, script, *sys.argv[1:]])
         sys.exit(completed.returncode)
 
-    nameError = plugin_name_error(args.name)
-    if nameError:
-        print("\n\nERROR:", nameError)
-        sys.exit(1)
-    if args.name != os.path.basename(os.getcwd()):
-        print("\n\nERROR: plugin name does not match working directory name!")
-        sys.exit(1)
+    set_plugin_name(args)
     if args.options and os.path.abspath(args.options) == os.path.abspath(args.name + '.json'):
         print("\n\nERROR: the --options file cannot be %s.json, which the compiler writes" % args.name)
         sys.exit(1)

@@ -1,5 +1,9 @@
-CardExample - Type 5 (QuickAccessPaneCard) Plugin
-==================================================
+guiv2examples.CardExample - Type 5 (QuickAccessPaneCard) Plugin
+===============================================================
+
+gui-v2 loads this example only in a Debug build, or when it runs a UI
+test, because its app ID, guiv2examples, is only for examples. See
+../README.md.
 
 Injects a compact dashboard card into the Controls pane (the overlay
 opened by the controls icon in the status bar). The card shows battery,
@@ -15,19 +19,21 @@ This example uses cardType 1 (Controls).
 
 1) Build the plugin
 
-  cd examples/CardExample/
+  cd examples/guiv2examples.CardExample/
   python3 ../../tools/gui-v2-plugin-compiler.py \
+    --app-id guiv2examples \
+    --name CardExample \
     --card CardExample_BatteryCard.qml 1
 
-This produces CardExample.json.
+This produces guiv2examples.CardExample.json.
 
 2) Deploy to device
 
-  scp CardExample.json root@venus.local:/tmp/
+  scp guiv2examples.CardExample.json root@venus.local:/tmp/
   ssh root@venus.local
-  mkdir -p /data/apps/available/CardExample/gui-v2/
-  cp /tmp/CardExample.json /data/apps/available/CardExample/gui-v2/
-  ln -sf /data/apps/available/CardExample /data/apps/enabled/CardExample
+  mkdir -p /data/apps/available/guiv2examples.CardExample/gui-v2/
+  cp /tmp/guiv2examples.CardExample.json /data/apps/available/guiv2examples.CardExample/gui-v2/
+  ln -sf /data/apps/available/guiv2examples.CardExample /data/apps/enabled/guiv2examples.CardExample
   svc -t /service/start-gui
 
 3) Verify
