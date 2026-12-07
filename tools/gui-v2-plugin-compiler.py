@@ -934,11 +934,21 @@ def run_lupdate(qmlFiles, tsFiles, name):
         print(f"    lupdate returncode: {e.returncode}")
         print("    lupdate error:", e.stderr, file=sys.stderr)
 
-def run_lrelease(tsFiles, name):
+def qm_file_name(tsFile, name, pluginName):
+    """The .qm file for tsFile. A plugin's .ts files are named after the plugin's directory,
+    <name>_<language>.ts, but gui-v2 loads <pluginName>_<language>.qm, so the .qm file of each
+    such .ts file is named after the plugin."""
+    directory, base = os.path.split(tsFile)
+    if base.startswith(name + '_'):
+        base = pluginName + base[len(name):]
+    return os.path.join(directory, base[:-2] + 'qm')
+
+
+def run_lrelease(tsFiles, name, pluginName):
     if len(tsFiles) == 0:
         tsFiles.append("" + name + "_en.ts")
     for filename in tsFiles:
-        qmFile = filename[:-2] + "qm"
+        qmFile = qm_file_name(filename, name, pluginName)
         cmd = ['lrelease']
         cmd.extend([filename])
         cmd.extend(['-idbased'])
@@ -1052,19 +1062,37 @@ def strip_empty_sources(tsFiles):
             print("    failed to process", filename, e, file=sys.stderr)
 
 
-# A plugin name is a directory name, a JSON file name, a qrc prefix and a translation stem.
-# The GUI rejects the same names. See GuiPluginLoader::checkPluginName().
-_PLUGIN_NAME_RE = re.compile(r'[A-Za-z][A-Za-z0-9_]{0,63}\Z')
+# A plugin name is <AppId>.<Name>. It is the plugin's JSON file name, its qrc prefix and its
+# translation stem. The GUI rejects the same names. See GuiPluginLoader::checkPluginName().
+_APP_ID_RE = re.compile(r'[A-Za-z][A-Za-z0-9]{0,31}\Z')
+_NAME_RE = re.compile(r'[A-Za-z][A-Za-z0-9_]*\Z')
+_PLUGIN_NAME_RE = re.compile(r'[A-Za-z][A-Za-z0-9]{0,31}\.[A-Za-z][A-Za-z0-9_]*\Z')
+_PLUGIN_NAME_MAX = 64
 _GX_HOST_RE = re.compile(r'[A-Za-z0-9][A-Za-z0-9.-]*\Z')
 _SSH_OPTIONS = ['-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes', '-o', 'StrictHostKeyChecking=accept-new']
 
 
-def plugin_name_error(name):
-    """Returns an error if name is not a valid plugin name, or None."""
-    if _PLUGIN_NAME_RE.fullmatch(name):
+def app_id_error(appId):
+    """Returns an error if appId is not a valid app ID, or None."""
+    if _APP_ID_RE.fullmatch(appId):
         return None
-    return ('plugin name %r must start with a letter, contain only letters, digits and underscores, '
-            'and be at most 64 characters' % name)
+    return 'app ID %r must start with a letter, contain only letters and digits, and be at most 32 characters' % appId
+
+
+def name_error(name):
+    """Returns an error if name is not a valid name for a plugin within its app, or None."""
+    if _NAME_RE.fullmatch(name):
+        return None
+    return 'name %r must start with a letter and contain only letters, digits and underscores' % name
+
+
+def plugin_name_error(name):
+    """Returns an error if name is not a valid plugin name, <AppId>.<Name>, or None."""
+    if len(name) <= _PLUGIN_NAME_MAX and _PLUGIN_NAME_RE.fullmatch(name):
+        return None
+    return ('plugin name %r must be <AppId>.<Name>: an app ID of a letter then letters and digits, '
+            'at most 32 characters, a dot, then a name of a letter then letters, digits and underscores, '
+            'at most %d characters in all' % (name, _PLUGIN_NAME_MAX))
 
 
 def branding_integrations_error(args):
@@ -1214,8 +1242,12 @@ if __name__ == '__main__':
         description='Compiles plugins for gui-v2 into json files')
 
     parser.add_argument('--rcc', nargs='?', default='') # debugging only...
+    parser.add_argument('-a', '--appid', default='',
+                        help='Required. The ID of the GX app the plugin is for: a letter, then letters and digits, '
+                             'at most 32 characters. The plugin is named <appid>.<name>')
     parser.add_argument('-n', '--name', default=os.path.basename(os.getcwd()),
-                        help='Plugin name: a letter, then letters, digits and underscores, at most 64 characters')
+                        help='The plugin\'s name within its app: a letter, then letters, digits and underscores. '
+                             'It must be the name of the working directory. <appid>.<name> is at most 64 characters')
     parser.add_argument('-v', '--version', default='1.0', help='The version of your plugin')
     parser.add_argument('-z', '--min-required-version', default='', help='The minimum gui-v2 version required for the plugin')
     parser.add_argument('-x', '--max-required-version', default='', help='The maximum gui-v2 version compatible with this plugin')
@@ -1256,15 +1288,23 @@ if __name__ == '__main__':
         print("\n\nERROR: --install and --ssh-key must be given together")
         sys.exit(1)
 
-    nameError = plugin_name_error(args.name)
+    if not args.appid:
+        print("\n\nERROR: --appid is required")
+        sys.exit(1)
+    nameError = app_id_error(args.appid) or name_error(args.name)
     if nameError:
         print("\n\nERROR:", nameError)
         sys.exit(1)
     if args.name != os.path.basename(os.getcwd()):
-        print("\n\nERROR: plugin name does not match working directory name!")
+        print("\n\nERROR: name does not match working directory name!")
         sys.exit(1)
-    if args.options and os.path.abspath(args.options) == os.path.abspath(args.name + '.json'):
-        print("\n\nERROR: the --options file cannot be %s.json, which the compiler writes" % args.name)
+    pluginName = args.appid + '.' + args.name
+    nameError = plugin_name_error(pluginName)
+    if nameError:
+        print("\n\nERROR:", nameError)
+        sys.exit(1)
+    if args.options and os.path.abspath(args.options) == os.path.abspath(pluginName + '.json'):
+        print("\n\nERROR: the --options file cannot be %s.json, which the compiler writes" % pluginName)
         sys.exit(1)
     brandingError = branding_integrations_error(args)
     if brandingError:
@@ -1296,18 +1336,18 @@ if __name__ == '__main__':
         strip_empty_sources(tsFiles)
 
     print("--- running lrelease")
-    run_lrelease(tsFiles, args.name)
+    run_lrelease(tsFiles, args.name, pluginName)
     qmFiles = collect_filenames('.', '.qm')
 
     print("--- writing .qrc")
-    write_qrc(qmlFiles, qmFiles, imageFiles + fontFiles + brandingFiles, args.name)
+    write_qrc(qmlFiles, qmFiles, imageFiles + fontFiles + brandingFiles, pluginName)
 
     print("--- running rcc")
     if len(args.rcc) == 0:
-        run_rcc(args.name)
+        run_rcc(pluginName)
 
     print("--- base64 encoding rcc data")
-    resource = b64_encode_rcc(args.name)
+    resource = b64_encode_rcc(pluginName)
     if not resource:
         print("\n\nERROR: no rcc data to pack, so the plugin json was not written")
         sys.exit(1)
@@ -1315,7 +1355,7 @@ if __name__ == '__main__':
     print("--- building translations array")
     translations = []
     for qmFile in qmFiles:
-        translations.append(resource_url(args.name, qmFile))
+        translations.append(resource_url(pluginName, qmFile))
 
     print("--- building integrations dictionary")
     integrations = []
@@ -1328,7 +1368,7 @@ if __name__ == '__main__':
             sys.exit(1)
         settingsIntegration = {
             "type": 1,
-            "url": resource_url(args.name, args.settings)
+            "url": resource_url(pluginName, args.settings)
         }
         integrations.append(settingsIntegration)
     if args.devicelist:
@@ -1349,32 +1389,32 @@ if __name__ == '__main__':
                 devicelistIntegration = {
                     "type": 2,
                     "productId": integration[0],
-                    "url": resource_url(args.name, integration[1]),
+                    "url": resource_url(pluginName, integration[1]),
                     "title": integration[2]
                 }
                 integrations.append(devicelistIntegration)
     seenNavPages = set()
     if args.navigation:
         for integration in args.navigation:
-            integrations.append(navigation_integration(integration, args.name, qmlFiles, imageFiles, seenNavPages))
+            integrations.append(navigation_integration(integration, pluginName, qmlFiles, imageFiles, seenNavPages))
     if len(args.quickaccess) > 0:
         print("TODO: quick access...")
     if args.card:
         for integration in args.card:
-            integrations.append(card_integration(integration, args.name, qmlFiles))
+            integrations.append(card_integration(integration, pluginName, qmlFiles))
     if len(args.branding) > 0:
         brandingIntegration = {
             "type": BRANDING_INTEGRATION_TYPE,
-            "url": resource_url(args.name, brandingFiles[-1])
+            "url": resource_url(pluginName, brandingFiles[-1])
         }
         integrations.append(brandingIntegration)
 
     print("--- writing compiled json")
-    write_compiled_json(args.name, args.version, args.min_required_version, args.max_required_version, translations,
+    write_compiled_json(pluginName, args.version, args.min_required_version, args.max_required_version, translations,
                         integrations, resource, requiredGuiPluginsVersion, requiredBrandingVersion)
 
     if args.install:
-        install_on_gx(args.name, args.install, args.ssh_key)
+        install_on_gx(pluginName, args.install, args.ssh_key)
 
     print("--- done!")
     sys.exit(0)

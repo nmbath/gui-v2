@@ -40,6 +40,7 @@ plugin pages must follow, and a reference for each type, are in
 Either: run the following in a terminal which has sourced the Venus OS SDK environment:
 
 python3 ../../tools/gui-v2-plugin-compiler.py \
+    --appid Example \
     --min-required-version v1.4.1 \
     --settings FullApiExample_Main.qml \
     --devicelist 0x106 FullApiExample_Device.qml 'Full API example'
@@ -50,13 +51,14 @@ rsync -avc . root@gx.device.ip.address:/tmp/FullApiExample/
 ssh root@gx.device.ip.address
 cd /tmp/FullApiExample/
 python3 /opt/victronenergy/gui-v2/gui-v2-plugin-compiler.py \
+    --appid Example \
     --min-required-version v1.4.1 \
     --settings FullApiExample_Main.qml \
     --devicelist 0x106 FullApiExample_Device.qml 'Full API example'
 
 For a testing install on a GX device, add `--install <gx-host> --ssh-key <private-key>` to the command above. It connects as root and does steps 2 and 3. Or do them by hand:
 
-2) Copy the output file `FullApiExample.json` to /data/apps/available/FullApiExample/gui-v2/FullApiExample.json on device: `mkdir -p /data/apps/available/FullApiExample/gui-v2/ && cp FullApiExample.json /data/apps/available/FullApiExample/gui-v2/FullApiExample.json`
+2) Copy the output file `Example.FullApiExample.json` to /data/apps/available/FullApiExample/gui-v2/FullApiExample.json on device: `mkdir -p /data/apps/available/FullApiExample/gui-v2/ && cp Example.FullApiExample.json /data/apps/available/FullApiExample/gui-v2/FullApiExample.json`
 3) Symlink the `FullApiExample` directory as follows: `ln -s /data/apps/available/FullApiExample /data/apps/enabled/FullApiExample` on device
 4) Run gui-v2 to test it. Mock mode is not required, but it is useful during testing: the mock backend includes a Skylla-i, and Reset to defaults can create the example's settings. For example: `/opt/victronenergy/venus-gui-v2 --mock --no-mock-timers`
 5) Navigate to Settings -> Integrations -> UI Plugins -> FullApiExample to see the settings page

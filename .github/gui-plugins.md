@@ -24,12 +24,12 @@ Six example plugins show the rules in practice:
 
 ## Quick start
 
-1. Make a directory named after your plugin, for example `PluginName`. The compiler names the plugin after the directory. The name must start with a letter, then contain only letters, digits and underscores, and be at most 64 characters. A hyphen is not allowed. The compiler rejects any other name, and so does the GUI when it loads the plugin.
+1. Make a directory named after your plugin, for example `PluginName`. The name must start with a letter, then contain only letters, digits and underscores. A hyphen is not allowed. The plugin belongs to a GX app, whose ID you give the compiler with `--appid`, for example `AppId`: a letter, then letters and digits, at most 32 characters. The compiler names the plugin `<AppId>.<directory name>`, here `AppId.PluginName`, at most 64 characters in all, so no two apps' plugins share a name. The compiler rejects any other name, and so does the GUI when it loads the plugin.
 2. Write the page, for example `PluginName/PluginNameSettings.qml`, following the [rules for plugin pages](#rules-for-plugin-pages). Start from one of the examples.
 3. Compile it, from that directory:
 
    ```
-   python3 <gui-v2>/tools/gui-v2-plugin-compiler.py --settings PluginNameSettings.qml
+   python3 <gui-v2>/tools/gui-v2-plugin-compiler.py --appid AppId --settings PluginNameSettings.qml
    ```
 
    For a device sub-page, give the product id, the page file and the list item text instead: `--devicelist 0x106 PluginNameDevice.qml "Cell Voltages"`. The list item text can be a translation id instead, as for a navigation page below. `examples/DeviceListExample` passes the id of its page's `title`.
@@ -40,18 +40,19 @@ Six example plugins show the rules in practice:
 
    Alternatively, compile it on a GX device, using `/opt/victronenergy/gui-v2/gui-v2-plugin-compiler.py`. Since Venus OS v3.90-beta15 no image includes the compiler, so install it first. On a beta, run `/opt/victronenergy/swupdate-scripts/set-feed.sh candidate`, which also moves firmware updates to the beta channel; on an official release, run `/opt/victronenergy/swupdate-scripts/resize2fs.sh`. Then run `opkg update && opkg install gui-v2-plugin-compiler`.
 
-   The options can also be kept in a JSON file and given with `--options <file>`. Each key is an option's long name without `--`. An option that takes one value is a string, and a flag is `true` or `false`. An option that can be given more than once is a list of its arguments when it is given once, or a list with one list of arguments for each time. An option given on the command line replaces the one in the file. The file cannot be `PluginName.json`, which the compiler writes. For example:
+   The options can also be kept in a JSON file and given with `--options <file>`. Each key is an option's long name without `--`. An option that takes one value is a string, and a flag is `true` or `false`. An option that can be given more than once is a list of its arguments when it is given once, or a list with one list of arguments for each time. An option given on the command line replaces the one in the file. The file cannot be `AppId.PluginName.json`, which the compiler writes. For example:
 
    ```json
    {
+       "appid": "AppId",
        "version": "1.2",
        "settings": "PluginNameSettings.qml",
        "devicelist": ["0x106", "PluginNameDevice.qml", "Cell Voltages"],
        "navigation": [["PluginNamePage.qml", "PluginNameIcon.svg"], ["PluginNameOther.qml", "PluginNameOther.svg"]]
    }
    ```
-4. The compiler packs every `.qml` file in the directory, so subpages need no option of their own. It writes `PluginName.json`.
-5. To try it on a GX device, add `--install <gx-host> --ssh-key <private-key>` to the compile command. This is for testing only. The compiler connects as root with that key, copies `PluginName.json` to `/data/apps/available/PluginName/gui-v2/`, and symlinks that app directory to `/data/apps/enabled/PluginName`. A repeat install replaces that symlink. It will not replace a real directory. You can do the same copy and symlink by hand. On a desktop build of gui-v2, copy `PluginName.json` into the `plugins` directory next to the `venus-gui-v2` executable.
+4. The compiler packs every `.qml` file in the directory, so subpages need no option of their own. It writes `AppId.PluginName.json`. Translations are read from `.ts` files named `PluginName_<language>.ts`, and written as `AppId.PluginName_<language>.qm`.
+5. To try it on a GX device, add `--install <gx-host> --ssh-key <private-key>` to the compile command. This is for testing only. The compiler connects as root with that key, copies `AppId.PluginName.json` to `/data/apps/available/AppId.PluginName/gui-v2/`, and symlinks that app directory to `/data/apps/enabled/AppId.PluginName`. A repeat install replaces that symlink. It will not replace a real directory. You can do the same copy and symlink by hand. On a desktop build of gui-v2, copy `AppId.PluginName.json` into the `plugins` directory next to the `venus-gui-v2` executable.
 
 ## Rules for plugin pages
 

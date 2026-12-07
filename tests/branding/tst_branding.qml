@@ -176,73 +176,73 @@ TestCase {
 	}
 
 	function test_firstBrandingPluginInLoadOrderIsUsed() {
-		const refuseZebra = "Refusing to enable branding plugin Zebra as a prior branding plugin is already enabled"
+		const refuseZebra = "Refusing to enable branding plugin Test.Zebra as a prior branding plugin is already enabled"
 		ignoreWarning(refuseZebra)
 		// Apple sorts before Zebra, so a name-sorted last-writer merge would use Zebra.
 		const plugins = [
 			{
-				name: "Before",
-				integrations: [{ type: pluginSettingsPageType, url: "qrc:/Before/SettingsPage.qml" }],
+				name: "Test.Before",
+				integrations: [{ type: pluginSettingsPageType, url: "qrc:/Test.Before/SettingsPage.qml" }],
 			},
 			{
-				name: "Apple",
+				name: "Test.Apple",
 				integrations: [{ type: brandingIntegrationType, url: BrandingTestHelper.brandingFileUrl("valid") }],
 			},
 			{
-				name: "Zebra",
+				name: "Test.Zebra",
 				integrations: [{ type: brandingIntegrationType, url: BrandingTestHelper.brandingFileUrl("BrandingMinimalExample") }],
 			},
 			{
-				name: "After",
-				integrations: [{ type: pluginSettingsPageType, url: "qrc:/After/SettingsPage.qml" }],
+				name: "Test.After",
+				integrations: [{ type: pluginSettingsPageType, url: "qrc:/Test.After/SettingsPage.qml" }],
 			},
 		]
 		const result = BrandingTestHelper.enableFirstBrandingPlugin(JSON.stringify(plugins))
 		compare(result.branding.length, 1)
-		compare(result.branding[0].pluginName, "Apple")
+		compare(result.branding[0].pluginName, "Test.Apple")
 		compare(result.branding[0].color_brand.toString(), "#003366")
-		compare(result.removed, ["Zebra"])
+		compare(result.removed, ["Test.Zebra"])
 		compare(result.remaining.length, 3)
-		compare(result.remaining[0].name, "Before")
+		compare(result.remaining[0].name, "Test.Before")
 		compare(result.remaining[0].types, [pluginSettingsPageType])
-		compare(result.remaining[1].name, "Apple")
+		compare(result.remaining[1].name, "Test.Apple")
 		compare(result.remaining[1].types, [brandingIntegrationType])
-		compare(result.remaining[2].name, "After")
+		compare(result.remaining[2].name, "Test.After")
 		compare(result.remaining[2].types, [pluginSettingsPageType])
 		compare(result.warnings, [refuseZebra])
 	}
 
 	function test_invalidBrandingPluginDoesNotBlockTheNextPlugin() {
-		ignoreWarning(/Cannot load branding for plugin BrokenOnly : /)
-		ignoreWarning(/Ignoring invalid branding integration in plugin "BrokenOnly"/)
-		ignoreWarning(/Ignoring plugin without valid integrations: "BrokenOnly"/)
+		ignoreWarning(/Cannot load branding for plugin Test.BrokenOnly : /)
+		ignoreWarning(/Ignoring invalid branding integration in plugin "Test.BrokenOnly"/)
+		ignoreWarning(/Ignoring plugin without valid integrations: "Test.BrokenOnly"/)
 		const plugins = [
 			{
-				name: "BrokenOnly",
+				name: "Test.BrokenOnly",
 				integrations: [{ type: brandingIntegrationType, url: BrandingTestHelper.brandingFileUrl("syntax_error") }],
 			},
 			{
-				name: "Apple",
+				name: "Test.Apple",
 				integrations: [{ type: brandingIntegrationType, url: BrandingTestHelper.brandingFileUrl("valid") }],
 			},
 		]
 		const result = BrandingTestHelper.enableFirstBrandingPlugin(JSON.stringify(plugins))
-		compare(result.removed, ["BrokenOnly"])
+		compare(result.removed, ["Test.BrokenOnly"])
 		compare(result.remaining.length, 1)
-		compare(result.remaining[0].name, "Apple")
+		compare(result.remaining[0].name, "Test.Apple")
 		compare(result.remaining[0].types, [brandingIntegrationType])
 		compare(result.branding.length, 1)
-		compare(result.branding[0].pluginName, "Apple")
+		compare(result.branding[0].pluginName, "Test.Apple")
 		compare(result.branding[0].color_brand.toString(), "#003366")
 		verify(!warningListContains(result.warnings, "Refusing to enable"))
 		verify(warningListContains(result.warnings, "Ignoring invalid branding integration in plugin"))
 	}
 
 	function test_failedBrandingIntegrationDoesNotBlockTheNextOnTheSamePlugin() {
-		ignoreWarning(/Cannot load branding for plugin Apple : /)
-		ignoreWarning(/Ignoring invalid branding integration in plugin "Apple"/)
+		ignoreWarning(/Cannot load branding for plugin Test.Apple : /)
+		ignoreWarning(/Ignoring invalid branding integration in plugin "Test.Apple"/)
 		const plugins = [{
-			name: "Apple",
+			name: "Test.Apple",
 			integrations: [
 				{ type: brandingIntegrationType, url: BrandingTestHelper.brandingFileUrl("syntax_error") },
 				{ type: brandingIntegrationType, url: BrandingTestHelper.brandingFileUrl("valid") },
@@ -258,10 +258,10 @@ TestCase {
 	}
 
 	function test_extraBrandingIntegrationOnTheSamePluginIsNotUsed() {
-		const extra = "Ignoring extra branding integration in plugin Apple; only the first branding integration is used"
+		const extra = "Ignoring extra branding integration in plugin Test.Apple; only the first branding integration is used"
 		ignoreWarning(extra)
 		const plugins = [{
-			name: "Apple",
+			name: "Test.Apple",
 			integrations: [
 				{ type: brandingIntegrationType, url: BrandingTestHelper.brandingFileUrl("valid") },
 				{ type: brandingIntegrationType, url: BrandingTestHelper.brandingFileUrl("BrandingMinimalExample") },
@@ -276,25 +276,25 @@ TestCase {
 	}
 
 	function test_brandingPluginWithOtherIntegrationsIsIgnored() {
-		ignoreWarning(/Ignoring plugin at index 0 : "Mixed" - a plugin with a custom branding integration cannot have other integrations/)
+		ignoreWarning(/Ignoring plugin at index 0 : "Test.Mixed" - a plugin with a custom branding integration cannot have other integrations/)
 		const plugins = [
 			{
-				name: "Mixed",
+				name: "Test.Mixed",
 				integrations: [
-					{ type: pluginSettingsPageType, url: "qrc:/Mixed/SettingsPage.qml" },
+					{ type: pluginSettingsPageType, url: "qrc:/Test.Mixed/SettingsPage.qml" },
 					{ type: brandingIntegrationType, url: BrandingTestHelper.brandingFileUrl("BrandingMinimalExample") },
 				],
 			},
 			{
-				name: "Apple",
+				name: "Test.Apple",
 				integrations: [{ type: brandingIntegrationType, url: BrandingTestHelper.brandingFileUrl("valid") }],
 			},
 		]
 		const result = BrandingTestHelper.enableFirstBrandingPlugin(JSON.stringify(plugins))
 		compare(result.remaining.length, 1)
-		compare(result.remaining[0].name, "Apple")
+		compare(result.remaining[0].name, "Test.Apple")
 		compare(result.branding.length, 1)
-		compare(result.branding[0].pluginName, "Apple")
+		compare(result.branding[0].pluginName, "Test.Apple")
 	}
 
 	function test_backgroundColors_data() {

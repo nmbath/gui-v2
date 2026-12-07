@@ -26,6 +26,7 @@ Python 3, and the Qt tools `lupdate`, `lrelease` and `rcc` in PATH.
 ```
 cd examples/SimpleExample/
 python3 ../../tools/gui-v2-plugin-compiler.py \
+    --appid Example \
     --settings SimpleExample_PageSettingsSimple.qml
 ```
 

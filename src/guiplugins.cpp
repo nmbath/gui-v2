@@ -910,14 +910,17 @@ QString GuiPluginLoader::checkRequiredGuiPluginsVersion(const QJsonValue &value)
 
 QString GuiPluginLoader::checkPluginName(const QString &name)
 {
-	// The compiler uses the same rule. See plugin_name_error() in gui-v2-plugin-compiler.py.
+	// <AppId>.<Name>: the app's ID, a letter then letters and digits, at most 32 characters; a dot;
+	// and a letter then letters, digits and underscores. The compiler uses the same rule. See
+	// plugin_name_error() in gui-v2-plugin-compiler.py.
 	static const QRegularExpression re(QRegularExpression::anchoredPattern(
-			QStringLiteral("[A-Za-z][A-Za-z0-9_]{0,63}")));
-	if (re.match(name).hasMatch()) {
+			QStringLiteral("[A-Za-z][A-Za-z0-9]{0,31}\\.[A-Za-z][A-Za-z0-9_]*")));
+	if (name.size() <= 64 && re.match(name).hasMatch()) {
 		return QString();
 	}
-	return QStringLiteral("plugin name must start with a letter, contain only letters, digits and "
-			"underscores, and be at most 64 characters");
+	return QStringLiteral("plugin name must be <AppId>.<Name>: an AppId of a letter then letters and "
+			"digits, at most 32 characters, a dot, then a letter then letters, digits and underscores, "
+			"at most 64 characters in all");
 }
 
 QString GuiPluginLoader::checkRequiredBrandingVersion(const QJsonValue &value)

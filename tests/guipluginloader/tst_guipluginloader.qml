@@ -27,19 +27,25 @@ TestCase {
 	}
 
 	function test_pluginName_data() {
-		const problem = "plugin name must start with a letter, contain only letters, digits and underscores, and be at most 64 characters"
+		const problem = "plugin name must be <AppId>.<Name>: an AppId of a letter then letters and digits, at most 32 characters, a dot, then a letter then letters, digits and underscores, at most 64 characters in all"
 		return [
-			{ tag: "letters and digits", name: "PluginName2", problem: "" },
-			{ tag: "underscore", name: "Plugin_Name", problem: "" },
-			{ tag: "one letter", name: "A", problem: "" },
-			{ tag: "64 characters", name: "A" + "b".repeat(63), problem: "" },
+			{ tag: "app and name", name: "App.PluginName2", problem: "" },
+			{ tag: "underscore in the name", name: "App1.Plugin_Name", problem: "" },
+			{ tag: "one letter each", name: "A.B", problem: "" },
+			{ tag: "64 characters", name: "A".repeat(32) + "." + "b".repeat(31), problem: "" },
 			{ tag: "empty", name: "", problem: problem },
-			{ tag: "hyphen", name: "Plugin-Name", problem: problem },
-			{ tag: "leading digit", name: "1Plugin", problem: problem },
-			{ tag: "dot", name: "Plugin.Name", problem: problem },
-			{ tag: "space", name: "Plugin Name", problem: problem },
-			{ tag: "65 characters", name: "A" + "b".repeat(64), problem: problem },
-			{ tag: "leading underscore", name: "_Plugin", problem: problem },
+			{ tag: "no app", name: "PluginName", problem: problem },
+			{ tag: "empty name", name: "App.", problem: problem },
+			{ tag: "empty app", name: ".Plugin", problem: problem },
+			{ tag: "two dots", name: "App.Plugin.Name", problem: problem },
+			{ tag: "underscore in the app", name: "App_1.Plugin", problem: problem },
+			{ tag: "app with a leading digit", name: "1App.Plugin", problem: problem },
+			{ tag: "name with a leading digit", name: "App.1Plugin", problem: problem },
+			{ tag: "hyphen", name: "App.Plugin-Name", problem: problem },
+			{ tag: "space", name: "App.Plugin Name", problem: problem },
+			{ tag: "leading underscore", name: "App._Plugin", problem: problem },
+			{ tag: "33-character app", name: "A".repeat(33) + ".B", problem: problem },
+			{ tag: "65 characters", name: "A".repeat(32) + "." + "b".repeat(32), problem: problem },
 		]
 	}
 
@@ -50,20 +56,20 @@ TestCase {
 	function test_invalidPluginNameIsSkipped() {
 		const json = JSON.stringify([
 			{
-				name: "Plugin-Name",
+				name: "Test.Plugin-Name",
 				version: "1.0.0",
 				resource: "YQ==",
-				integrations: [{ type: root.settingsPageType, url: "qrc:/PluginName/Settings.qml" }]
+				integrations: [{ type: root.settingsPageType, url: "qrc:/Test.PluginName/Settings.qml" }]
 			},
 			{
-				name: "GoodName",
+				name: "Test.GoodName",
 				version: "1.0.0",
 				resource: "YQ==",
-				integrations: [{ type: root.settingsPageType, url: "qrc:/GoodName/Settings.qml" }]
+				integrations: [{ type: root.settingsPageType, url: "qrc:/Test.GoodName/Settings.qml" }]
 			}
 		])
-		ignoreWarning(/^Ignoring plugin with invalid name at index 0 : Plugin-Name -/)
-		compare(GuiPluginLoaderTestHelper.pluginNamesFromJson(json), ["GoodName"])
+		ignoreWarning(/^Ignoring plugin with invalid name at index 0 : Test.Plugin-Name -/)
+		compare(GuiPluginLoaderTestHelper.pluginNamesFromJson(json), ["Test.GoodName"])
 	}
 
 	function test_requiredGuiPluginsVersion_data() {

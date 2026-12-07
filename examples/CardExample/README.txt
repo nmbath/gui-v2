@@ -17,13 +17,14 @@ This example uses cardType 1 (Controls).
 
   cd examples/CardExample/
   python3 ../../tools/gui-v2-plugin-compiler.py \
+    --appid Example \
     --card CardExample_BatteryCard.qml 1
 
-This produces CardExample.json.
+This produces Example.CardExample.json.
 
 2) Deploy to device
 
-  scp CardExample.json root@venus.local:/tmp/
+  scp Example.CardExample.json root@venus.local:/tmp/
   ssh root@venus.local
   mkdir -p /data/apps/available/CardExample/gui-v2/
   cp /tmp/CardExample.json /data/apps/available/CardExample/gui-v2/

@@ -27,17 +27,17 @@ Custom branding does not change:
 
 ## Quick start
 
-1. Make a directory named after your plugin, for example `OemName`. The compiler names the plugin after the directory.
+1. Make a directory named after your plugin, for example `OemName`. The compiler names the plugin `<AppId>.<directory name>`, where `--appid` gives the ID of the GX app it belongs to, for example `OemApp.OemName`. See [GUI plugins](gui-plugins.md#quick-start) for the rules on both names.
 2. Write `OemName/Branding.qml`, following the rules below. Start from one of the examples.
 3. Compile it, from that directory:
 
    ```
-   python3 <gui-v2>/tools/gui-v2-plugin-compiler.py --branding Branding.qml
+   python3 <gui-v2>/tools/gui-v2-plugin-compiler.py --appid OemApp --branding Branding.qml
    ```
 
    On a GX device, the compiler is `/opt/victronenergy/gui-v2/gui-v2-plugin-compiler.py`, once installed as described in [GUI plugins](gui-plugins.md#quick-start).
-4. Fix every problem the compiler reports, and compile again, until it succeeds. It writes `OemName.json`.
-5. Install it on a GX device by adding `--install <gx-host> --ssh-key <private-key>` to the compile command, or by hand: copy `OemName.json` to `/data/apps/available/OemName/gui-v2/`, then `ln -s /data/apps/available/OemName /data/apps/enabled/OemName`.
+4. Fix every problem the compiler reports, and compile again, until it succeeds. It writes `OemApp.OemName.json`.
+5. Install it on a GX device by adding `--install <gx-host> --ssh-key <private-key>` to the compile command, or by hand: copy `OemApp.OemName.json` to `/data/apps/available/OemApp.OemName/gui-v2/`, then `ln -s /data/apps/available/OemApp.OemName /data/apps/enabled/OemApp.OemName`.
 6. Look at the device. The colors change straight away. The start-up logos and gauge animation show only when the GUI starts: restart it with `svc -d /service/start-gui && svc -u /service/start-gui`. Switch Settings -> General -> Display & Appearance -> GX display appearance between Dark and Light, and check both.
 
 To remove the custom branding, remove the link: `rm /data/apps/enabled/OemName`.

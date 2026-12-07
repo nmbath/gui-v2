@@ -28,14 +28,14 @@ Files:
 
 Either: run the following in a terminal which has sourced the Venus OS SDK environment:
 
-python3 ../../tools/gui-v2-plugin-compiler.py --branding Branding.qml
+python3 ../../tools/gui-v2-plugin-compiler.py --appid Example --branding Branding.qml
 
 Alternatively: copy the contents of this directory to the device, ssh in, and compile it on device (first install the compiler on the device, see .github/gui-plugins.md):
 
 rsync -avc . root@gx.device.ip.address:/tmp/BrandingExample/
 ssh root@gx.device.ip.address
 cd /tmp/BrandingExample/
-python3 /opt/victronenergy/gui-v2/gui-v2-plugin-compiler.py --branding Branding.qml
+python3 /opt/victronenergy/gui-v2/gui-v2-plugin-compiler.py --appid Example --branding Branding.qml
 
 The compiler first checks Branding.qml: the imports, and a few names that
 must not appear (see .github/branding-plugins.md). It does not check the
@@ -49,7 +49,7 @@ splash_gauge.gif.
 `--install gx.device.ip.address --ssh-key <private-key>` to the compile command
 in step 1, which connects as root, copies the plugin to the device and enables
 it, or do that by hand:
-- Copy the output file `BrandingExample.json` to /data/apps/available/BrandingExample/gui-v2/BrandingExample.json on device: `mkdir -p /data/apps/available/BrandingExample/gui-v2/ && cp BrandingExample.json /data/apps/available/BrandingExample/gui-v2/BrandingExample.json`
+- Copy the output file `Example.BrandingExample.json` to /data/apps/available/BrandingExample/gui-v2/BrandingExample.json on device: `mkdir -p /data/apps/available/BrandingExample/gui-v2/ && cp Example.BrandingExample.json /data/apps/available/BrandingExample/gui-v2/BrandingExample.json`
 - Symlink the `BrandingExample` directory as follows: `ln -s /data/apps/available/BrandingExample /data/apps/enabled/BrandingExample` on device
 
 3) The GUI reloads its plugins when /data/apps/enabled/ changes, so the colors

@@ -319,10 +319,10 @@ TestCase {
 		Global.keyNavigationEnabled = true
 
 		// Add the card after the tall card, so that it is between the two plugin cards.
-		const cardUrl = "qrc:/TestCards/TestCards_CardThatCannotBeCreated.qml"
+		const cardUrl = "qrc:/Test.TestCards/TestCards_CardThatCannotBeCreated.qml"
 		const cardType = data.pane === "controls" ? GuiPluginLoader.ControlsCard : GuiPluginLoader.SwitchesCard
 		const plugins = JSON.parse(root.initialPluginsJson)
-		const integrations = plugins.find(plugin => plugin.name === "TestCards").integrations
+		const integrations = plugins.find(plugin => plugin.name === "Test.TestCards").integrations
 		integrations.splice(integrations.findIndex(integration => integration.cardType === cardType) + 1, 0, {
 			type: GuiPluginLoader.QuickAccessPaneCard,
 			cardType: cardType,
@@ -335,7 +335,7 @@ TestCase {
 		const view = page.flickableView
 		view.cacheBuffer = 100000
 		tryCompare(view, "count", 3)
-		const failedText = failedCardText("TestCards")
+		const failedText = failedCardText("Test.TestCards")
 		let gaps = []
 		tryVerify(function() {
 			view.positionViewAtIndex(0, ListView.Beginning)
@@ -389,9 +389,9 @@ TestCase {
 	// A Controls pane whose only card cannot be created shows that failure, rather than saying
 	// that it has no cards.
 	function test_onlyCardCannotBeCreated() {
-		const cardUrl = "qrc:/TestCards/TestCards_CardThatCannotBeCreated.qml"
+		const cardUrl = "qrc:/Test.TestCards/TestCards_CardThatCannotBeCreated.qml"
 		const plugins = JSON.parse(root.initialPluginsJson)
-		plugins.find(plugin => plugin.name === "TestCards").integrations = [{
+		plugins.find(plugin => plugin.name === "Test.TestCards").integrations = [{
 			type: GuiPluginLoader.QuickAccessPaneCard,
 			cardType: GuiPluginLoader.ControlsCard,
 			url: cardUrl,
@@ -400,7 +400,7 @@ TestCase {
 		GuiPluginLoader.pluginsJson = JSON.stringify(plugins)
 
 		const page = createPane("controls")
-		const failedText = failedCardText("TestCards")
+		const failedText = failedCardText("Test.TestCards")
 		tryCompare(page.flickableView, "count", 1)
 		tryVerify(function() {
 			const delegate = page.flickableView.itemAtIndex(0)
@@ -417,12 +417,12 @@ TestCase {
 	// warning. The plugin's other cards are kept.
 	function test_cardThatCannotBeCompiled() {
 		const plugins = JSON.parse(root.initialPluginsJson)
-		plugins.find(plugin => plugin.name === "TestCards").integrations.push({
+		plugins.find(plugin => plugin.name === "Test.TestCards").integrations.push({
 			type: GuiPluginLoader.QuickAccessPaneCard,
 			cardType: GuiPluginLoader.ControlsCard,
-			url: "qrc:/TestCards/TestCards_MissingCard.qml",
+			url: "qrc:/Test.TestCards/TestCards_MissingCard.qml",
 		})
-		ignoreWarning(/^Ignoring card that cannot be compiled in plugin TestCards: qrc:\/TestCards\/TestCards_MissingCard\.qml/)
+		ignoreWarning(/^Ignoring card that cannot be compiled in plugin Test\.TestCards: qrc:\/Test\.TestCards\/TestCards_MissingCard\.qml/)
 		GuiPluginLoader.pluginsJson = JSON.stringify(plugins)
 		compare(pluginCards.count, 4)
 	}
@@ -431,13 +431,13 @@ TestCase {
 	// cards of its own, says that it has no cards.
 	function test_onlyCardCannotBeCompiled() {
 		const plugins = JSON.parse(root.initialPluginsJson)
-		plugins.find(plugin => plugin.name === "TestCards").integrations = [{
+		plugins.find(plugin => plugin.name === "Test.TestCards").integrations = [{
 			type: GuiPluginLoader.QuickAccessPaneCard,
 			cardType: GuiPluginLoader.ControlsCard,
-			url: "qrc:/TestCards/TestCards_MissingCard.qml",
+			url: "qrc:/Test.TestCards/TestCards_MissingCard.qml",
 		}]
-		ignoreWarning(/^Ignoring card that cannot be compiled in plugin TestCards: qrc:\/TestCards\/TestCards_MissingCard\.qml/)
-		ignoreWarning('Ignoring plugin without valid integrations: "TestCards"')
+		ignoreWarning(/^Ignoring card that cannot be compiled in plugin Test\.TestCards: qrc:\/Test\.TestCards\/TestCards_MissingCard\.qml/)
+		ignoreWarning('Ignoring plugin without valid integrations: "Test.TestCards"')
 		GuiPluginLoader.pluginsJson = JSON.stringify(plugins)
 		compare(pluginCards.count, 0)
 
