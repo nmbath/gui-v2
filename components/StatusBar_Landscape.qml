@@ -48,6 +48,20 @@ FocusScope {
 		}
 	}
 
+	InstallerButton {
+		id: installerButton
+
+		// Expand clickable area on left and bottom edges.
+		leftInset: Theme.geometry_statusBar_horizontalMargin
+		bottomInset: Theme.geometry_statusBar_spacing
+
+		// Shown on every main page. A page opened on top of them needs the space for the back button
+		// and the breadcrumbs.
+		enabled: !root.pageStack.opened && (Services.installerInformation?.available ?? false)
+		visible: enabled
+		KeyNavigation.right: leftButton
+	}
+
 	StatusBarButton {
 		id: leftButton
 
@@ -59,8 +73,9 @@ FocusScope {
 			return customButton
 		}
 
-		// Expand clickable area on left and bottom edges.
-		leftInset: Theme.geometry_statusBar_horizontalMargin
+		// Expand clickable area on bottom edge, and on left edge if installerButton is hidden.
+		anchors.left: installerButton.visible ? installerButton.right : parent.left
+		leftInset: installerButton.visible ? 0 : Theme.geometry_statusBar_horizontalMargin
 		bottomInset: Theme.geometry_statusBar_spacing
 
 		icon.source: buttonType === VenusOS.StatusBar_LeftButton_ControlsInactive ? "qrc:/images/icon_controls_off_32.svg"
@@ -369,7 +384,7 @@ FocusScope {
 		enabled: Global.keyNavigationEnabled
 		function onActiveFocusItemChanged() {
 			if (Global.main.activeFocusItem === root) {
-				for (const button of [leftButton, auxButton, breadcrumbs, notificationButton, alarmButton, rightButton, sleepButton]) {
+				for (const button of [installerButton, leftButton, auxButton, breadcrumbs, notificationButton, alarmButton, rightButton, sleepButton]) {
 					if (button.enabled) {
 						button.focus = true
 						break

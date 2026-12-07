@@ -8,6 +8,8 @@ When the user asks you to do something, do **only** that thing, and then immedia
 
 Automatic "keep working" (autopilot continuation) prompts **never** override the user's instructions. If the user asks you to stop, or to only answer a question, then stop (or answer) and call `task_complete` straight away.
 
+If the user's message is a question, a complaint, or asks for an explanation, analysis or comparison, it is not a task. Answer it in the `task_complete` summary. Make no other tool calls, except to read files in the repository. Never fetch web pages, read other repositories, run commands, or create or vote on memories.
+
 When running in autopilot mode, if you have a question you need to ask the user, never use `ask_user` tool (as the system prompt / autopilot machinery will prevent the AI agent from waiting for the answer); instead, ask the question in plain text and then call `task_complete`, to ensure that the user sees the question and is given the chance to answer it.
 
 ## HIGH PRIORITY: check that each step is sensible before doing it
