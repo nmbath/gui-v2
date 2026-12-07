@@ -12,9 +12,8 @@ QtObject {
 
 	readonly property string serviceUid: BackendConnection.serviceUidForType("appmanager")
 
-	// The details are shown only when the company name, the logo and the icon are all set, as a
-	// branding package has its installer's details only when it has all three.
-	readonly property bool available: companyName.length > 0 && logo.length > 0 && icon.length > 0
+	// The details are shown only when the company name and the logo are both set.
+	readonly property bool available: companyName.length > 0 && logo.length > 0
 
 	readonly property string companyName: _companyName.value ?? ""
 	readonly property string contactName: _contactName.value ?? ""

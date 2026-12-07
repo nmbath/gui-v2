@@ -205,12 +205,10 @@ TestCase {
 		return [
 			{ tag: "no company name", missing: "CompanyName" },
 			{ tag: "no logo", missing: "Logo" },
-			{ tag: "no icon", missing: "Icon" },
 		]
 	}
 
-	// The installer's details are available only while the company name, the logo and the icon
-	// are all set.
+	// The installer's details are available only while the company name and the logo are both set.
 	function test_available(data) {
 		const details = { CompanyName: "Installer Co", Logo: root.smallPngLogo, Icon: root.pngIcon,
 				ContactName: "Jo Example" }
@@ -227,12 +225,12 @@ TestCase {
 	function test_statusBarButton_data() {
 		return [
 			{ tag: "landscape", layout: "landscape", screen: Theme.FiveInch, image: root.smallPngLogo },
-			{ tag: "portrait", layout: "portrait", screen: Theme.Portrait, image: root.pngIcon },
+			{ tag: "portrait", layout: "portrait", screen: Theme.Portrait, image: root.smallPngLogo },
 		]
 	}
 
 	// The status bar shows the installer's button only while the installer's details are available
-	// and no page is open. The button shows the logo in landscape, and the icon in portrait. It is
+	// and no page is open. The button shows the logo. It is
 	// just before the Controls button. In landscape, it is the left-most button, and takes the
 	// Controls button's left inset.
 	function test_statusBarButton(data) {

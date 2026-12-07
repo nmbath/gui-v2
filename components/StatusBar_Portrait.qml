@@ -101,7 +101,6 @@ Item { // Doesn't need to be a FocusScope, as we don't need key navigation in po
 		InstallerButton {
 			id: installerButton
 
-			showIcon: true
 			leftInset: Theme.geometry_statusBar_spacing / 2
 			rightInset: Theme.geometry_statusBar_spacing / 2
 			bottomInset: Theme.geometry_statusBar_spacing
