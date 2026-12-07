@@ -982,6 +982,34 @@ QVector<GuiPluginIntegration> GuiPluginLoader::parseIntegrations(const QJsonObje
 	return integrations;
 }
 
+// A plugin that has a Branding integration may not have any other integration.
+// Returns the reason to skip the plugin, or an empty string.
+static QString exclusiveIntegrationMixReason(const QJsonArray &integrations)
+{
+	bool hasBranding = false;
+	bool hasOther = false;
+	for (const QJsonValue &value : integrations) {
+		if (!value.isObject()) {
+			continue;
+		}
+		const int type = value.toObject().value(QStringLiteral("type")).toInt(
+				GuiPluginLoader::InvalidIntegrationType);
+		if (type == GuiPluginLoader::Branding) {
+			hasBranding = true;
+		} else if (type == GuiPluginLoader::PluginSettingsPage
+				|| type == GuiPluginLoader::DeviceListSettingsPage
+				|| type == GuiPluginLoader::NavigationPage
+				|| type == GuiPluginLoader::QuickAccessPane
+				|| type == GuiPluginLoader::QuickAccessPaneCard) {
+			hasOther = true;
+		}
+	}
+	if (hasBranding && hasOther) {
+		return QStringLiteral("a Branding integration cannot be combined with another integration");
+	}
+	return QString();
+}
+
 QVector<GuiPlugin> GuiPluginLoader::pluginsFromJson(const QString &pluginsJson)
 {
 	QVector<GuiPlugin> data;
@@ -1052,6 +1080,13 @@ QVector<GuiPlugin> GuiPluginLoader::pluginsFromJson(const QString &pluginsJson)
 		const QJsonValue iva = plugin.value(QStringLiteral("integrations"));
 		if (!iva.isArray()) {
 			qCWarning(venusGui) << "Ignoring plugin with invalid integrations at index" << i << ":" << pluginName;
+			continue;
+		}
+
+		const QString mixReason = exclusiveIntegrationMixReason(iva.toArray());
+		if (!mixReason.isEmpty()) {
+			qCWarning(venusGui).noquote() << "Ignoring plugin" << pluginName << "at index" << i
+					<< "-" << mixReason;
 			continue;
 		}
 

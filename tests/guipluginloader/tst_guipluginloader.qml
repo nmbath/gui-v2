@@ -154,4 +154,45 @@ TestCase {
 				+ root.deviceListSettingsPageType + " - it needs Victron\\.GuiPlugins "))
 		compare(GuiPluginLoaderTestHelper.integrationTypes(JSON.stringify(plugin)), [])
 	}
+
+	// GuiPluginLoader.QuickAccessPane, GuiPluginLoader.QuickAccessPaneCard and GuiPluginLoader.Branding.
+	readonly property int quickAccessPaneType: 4
+	readonly property int quickAccessPaneCardType: 5
+	readonly property int brandingType: 6
+
+	function pluginWithIntegrations(name, types) {
+		return {
+			name: name,
+			version: "1.0.0",
+			resource: "YQ==",
+			integrations: types.map((type, index) => ({
+				type: type,
+				url: "qrc:/" + name + "/File" + index + ".qml",
+				icon: "qrc:/" + name + "/icon.svg"
+			}))
+		}
+	}
+
+	// pluginsFromJson() rejects the mix before it reads integrations, so a bad branding version
+	// cannot leave the other integration loaded.
+	function test_brandingCannotBeCombinedWithAnotherIntegration() {
+		const oldBrandPage = pluginWithIntegrations("OldBrandPage", [root.brandingType, root.settingsPageType])
+		oldBrandPage.requiredBrandingVersion = "99.0"
+		const plugins = [
+			pluginWithIntegrations("BrandSettings", [root.brandingType, root.settingsPageType]),
+			pluginWithIntegrations("BrandDevices", [root.brandingType, root.deviceListSettingsPageType]),
+			pluginWithIntegrations("BrandNav", [root.navigationPageType, root.brandingType]),
+			pluginWithIntegrations("BrandPane", [root.brandingType, root.quickAccessPaneType]),
+			pluginWithIntegrations("BrandCard", [root.brandingType, root.quickAccessPaneCardType]),
+			oldBrandPage,
+			pluginWithIntegrations("BrandOnly", [root.brandingType]),
+			pluginWithIntegrations("SettingsNav", [root.settingsPageType, root.navigationPageType])
+		]
+		for (let i = 0; i < 6; ++i) {
+			ignoreWarning(new RegExp("^Ignoring plugin " + plugins[i].name + " at index " + i
+					+ " - a Branding integration cannot be combined with another integration$"))
+		}
+		compare(GuiPluginLoaderTestHelper.pluginNamesFromJson(JSON.stringify(plugins)),
+				["BrandOnly", "SettingsNav"])
+	}
 }
