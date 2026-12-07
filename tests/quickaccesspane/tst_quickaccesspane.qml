@@ -23,7 +23,7 @@ TestCase {
 	property string initialPluginsJson
 
 	readonly property real buttonWidth: Theme.geometry_statusBar_button_height
-	readonly property string pluginName: "TestQuickAccess"
+	readonly property string pluginName: "Test.TestQuickAccess"
 	readonly property string moreIcon: "qrc:/images/icon_more_dots.svg"
 
 	name: "QuickAccessPaneTest"
@@ -554,9 +554,9 @@ TestCase {
 		const plugins = JSON.parse(root.initialPluginsJson)
 		plugins.find(p => p.name === root.pluginName).integrations.push({
 			type: GuiPluginLoader.QuickAccessPane,
-			url: "qrc:/TestQuickAccess/TestQuickAccess_PaneA.qml",
+			url: "qrc:/Test.TestQuickAccess/TestQuickAccess_PaneA.qml",
 		})
-		ignoreWarning(/^Ignoring invalid integration at index 3 in plugin TestQuickAccess .*- missing icon$/)
+		ignoreWarning(/^Ignoring invalid integration at index 3 in plugin Test\.TestQuickAccess .*- missing icon$/)
 		GuiPluginLoader.pluginsJson = JSON.stringify(plugins)
 		compare(paneIntegrations.count, 3)
 	}

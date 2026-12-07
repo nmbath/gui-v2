@@ -10,10 +10,10 @@
 set(PLUGIN_COMPILER "${CMAKE_SOURCE_DIR}/tools/gui-v2-plugin-compiler.py")
 
 # Compiles the plugin in the NAME folder, which holds the SOURCES files, with the compiler
-# arguments COMPILER_ARGS.
+# arguments COMPILER_ARGS. Each test plugin is in the app Test, so it is named Test.<NAME>.
 function(add_test_plugin NAME)
 	cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "SOURCES;COMPILER_ARGS")
-	set(json "${TEST_PLUGINS_DIR}/${NAME}.json")
+	set(json "${TEST_PLUGINS_DIR}/Test.${NAME}.json")
 	list(TRANSFORM arg_SOURCES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/${NAME}/" OUTPUT_VARIABLE sources)
 	add_custom_command(
 		OUTPUT "${json}"
@@ -27,7 +27,7 @@ function(add_test_plugin NAME)
 			"-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/${NAME}"
 			"-DOUTPUT=${json}"
 			-P "${CMAKE_CURRENT_SOURCE_DIR}/compile_test_plugin.cmake"
-			-- ${arg_COMPILER_ARGS}
+			-- --appid Test ${arg_COMPILER_ARGS}
 		DEPENDS
 			${sources}
 			"${CMAKE_CURRENT_SOURCE_DIR}/compile_test_plugin.cmake"

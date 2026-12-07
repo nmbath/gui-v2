@@ -25,11 +25,12 @@ the status bar in portrait layout.
 
   cd examples/NavigationExample/
   python3 ../../tools/gui-v2-plugin-compiler.py \
+    --appid Example \
     --min-required-version v1.4.1 \
     --navigation NavigationExample_Page.qml \
       icon_brick.svg navigationexample_title BeforeNotifications
 
-This writes NavigationExample.json. BeforeNotifications means the page
+This writes Example.NavigationExample.json. BeforeNotifications means the page
 is inserted in the navigation bar in the gap immediately before
 Notifications. Omitting the location does the same: that is the default.
 The other rules are in .github/gui-plugins.md.
@@ -41,7 +42,7 @@ running gui-v2.
 
 2) Deploy to a GX device
 
-  scp NavigationExample.json root@venus.local:/tmp/
+  scp Example.NavigationExample.json root@venus.local:/tmp/
   ssh root@venus.local
   mkdir -p /data/apps/available/NavigationExample/gui-v2/
   cp /tmp/NavigationExample.json /data/apps/available/NavigationExample/gui-v2/

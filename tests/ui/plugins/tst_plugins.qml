@@ -36,8 +36,8 @@ UiTestCase {
 
 	function reloadProbes(probeNavTitle) {
 		const desired = JSON.stringify([
-			root.probePlugin("ProbeNav", "ProbeNav_Page.qml", probeNavTitle),
-			root.probePlugin("ProbeBroken", "ProbeBroken_Page.qml")
+			root.probePlugin("UiTest.ProbeNav", "ProbeNav_Page.qml", probeNavTitle),
+			root.probePlugin("UiTest.ProbeBroken", "ProbeBroken_Page.qml", "ProbeBroken")
 		])
 		if (GuiPluginLoader.pluginsJson === desired) {
 			GuiPluginLoader.pluginsJson = " "

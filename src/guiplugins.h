@@ -187,7 +187,12 @@ private:
 	void mqttFetcherFinished(GuiPluginMqttFetcher *fetcher, bool succeeded);
 	void applyFetchedMqttPlugins();
 	QMap<QString, QString> enabledCustomisationsFrom(VeQItem *applistItem) const;
-	void watchPluginDirs(const QString &appsDir);
+	void watchGxApps();
+	void watchGxApp(VeQItem *appItem);
+	QStringList enabledGxAppPlugins() const;
+	void updateEnabledGxApps();
+	void readGxAppPlugin(const QString &path);
+	void watchPluginDirs();
 	void readFromFilesystem(const QString &path);
 	void initPlugins();
 	void populatePlugins();
@@ -196,6 +201,7 @@ private:
 	void unloadSinglePluginData(const GuiPlugin &plugin);
 	void loadBrandingAndCards(QVector<GuiPlugin> *plugins);
 	void loadPendingBrandingAndCards();
+	void clearBranding();
 	void applyBranding();
 	bool installPluginTranslatorForLanguage(const QString &pluginName, QLocale::Language language);
 	QString m_pluginsJson;
@@ -204,7 +210,9 @@ private:
 	QList<int> m_brandingFontIds;
 	QHash<QString, QHash<QLocale::Language, QTranslator*> > m_pluginTranslators;
 	QHash<QString, QPointer<QTranslator> > m_currentTranslators;
-	QFileSystemWatcher *m_enabledAppsDirWatcher = nullptr;
+	// The plugin files listed in /GxApps/<AppId>/GuiV2Plugins of the apps whose Enable is 1, sorted.
+	QPointer<VeQItem> m_gxAppsItem;
+	QStringList m_enabledGxAppPlugins;
 	QFileSystemWatcher *m_guiPluginDirsWatcher = nullptr;
 	QMap<QString, QStringList> m_pluginDirData;
 	QVector<GuiPluginMqttFetcher*> m_mqttFetchers;
@@ -255,6 +263,8 @@ There are currently 6 supported types of integrations:
 		- the url is a Branding.qml file (Victron.Branding module)
 		  whose colors, fonts and splash logos override the
 		  built-in ones. The loader reads it once and destroys it.
+		  A plugin that has a custom branding integration may have no
+		  other type of integration.
 		  Only the first custom branding plugin in load order is enabled.
 		  A later plugin that has a custom branding integration is not enabled.
 
