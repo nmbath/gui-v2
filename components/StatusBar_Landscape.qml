@@ -82,7 +82,7 @@ FocusScope {
 		id: quickAccessView
 
 		anchors.left: installerButton.visible ? installerButton.right : parent.left
-		width: clockLabel.x - x
+		width: centreRow.x - x
 		height: Theme.geometry_statusBar_button_height
 
 		model: Global.mainView?.cardsLoader.quickAccessModel ?? null
