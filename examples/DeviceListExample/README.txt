@@ -14,7 +14,7 @@ purpose, to show that a broken plugin page does not break the GUI.
 
 Either: run the following in a terminal which has sourced the Venus OS SDK environment:
 
-python3 ../../tools/gui-v2-plugin-compiler.py \
+python3 ../../tools/gui-v2-plugin-compiler.py --appid guiv2examples --name DeviceListExample \
     --min-required-version v1.4.1 \
     --devicelist 0x106 DeviceListExample_CellVoltages.qml devicelistexample_cellvoltages_title_cell_voltages \
     --devicelist 0x106 DeviceListExample_CellTemperatures.qml 'Cell Temperatures' \
@@ -22,10 +22,10 @@ python3 ../../tools/gui-v2-plugin-compiler.py \
 
 Alternatively: copy the contents of this directory to the device, ssh in, and compile it on device (first install the compiler on the device, see .github/gui-plugins.md):
 
-rsync -avc . root@gx.device.ip.address:/tmp/guiv2examples.DeviceListExample/
+rsync -avc . root@gx.device.ip.address:/tmp/DeviceListExample/
 ssh root@gx.device.ip.address
-cd /tmp/guiv2examples.DeviceListExample/
-python3 /opt/victronenergy/gui-v2/gui-v2-plugin-compiler.py \
+cd /tmp/DeviceListExample/
+python3 /opt/victronenergy/gui-v2/gui-v2-plugin-compiler.py --appid guiv2examples --name DeviceListExample \
     --min-required-version v1.4.1 \
     --devicelist 0x106 DeviceListExample_CellVoltages.qml devicelistexample_cellvoltages_title_cell_voltages \
     --devicelist 0x106 DeviceListExample_CellTemperatures.qml 'Cell Temperatures' \

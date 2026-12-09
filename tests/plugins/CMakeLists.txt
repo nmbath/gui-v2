@@ -9,11 +9,15 @@
 
 set(PLUGIN_COMPILER "${CMAKE_SOURCE_DIR}/tools/gui-v2-plugin-compiler.py")
 
+# The app ID of the test plugins. gui-v2 loads a plugin with this app ID only in a Debug build,
+# or in a test.
+set(TEST_PLUGINS_APP_ID guiv2tests)
+
 # Compiles the plugin in the NAME folder, which holds the SOURCES files, with the compiler
-# arguments COMPILER_ARGS.
+# arguments COMPILER_ARGS. The plugin is named <TEST_PLUGINS_APP_ID>.<NAME>.
 function(add_test_plugin NAME)
 	cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "SOURCES;COMPILER_ARGS")
-	set(json "${TEST_PLUGINS_DIR}/${NAME}.json")
+	set(json "${TEST_PLUGINS_DIR}/${TEST_PLUGINS_APP_ID}.${NAME}.json")
 	list(TRANSFORM arg_SOURCES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/${NAME}/" OUTPUT_VARIABLE sources)
 	add_custom_command(
 		OUTPUT "${json}"
@@ -26,8 +30,9 @@ function(add_test_plugin NAME)
 			"-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/${NAME}"
 			"-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/${NAME}"
 			"-DOUTPUT=${json}"
+			"-DAPP_ID=${TEST_PLUGINS_APP_ID}"
 			-P "${CMAKE_CURRENT_SOURCE_DIR}/compile_test_plugin.cmake"
-			-- ${arg_COMPILER_ARGS}
+			-- --appid ${TEST_PLUGINS_APP_ID} --name ${NAME} ${arg_COMPILER_ARGS}
 		DEPENDS
 			${sources}
 			"${CMAKE_CURRENT_SOURCE_DIR}/compile_test_plugin.cmake"
@@ -43,7 +48,7 @@ set(test_plugin_jsons "")
 # Cards for the Controls and Switches panes. Each pane gets a card that is taller than the screen,
 # then a short card, so that a test can move the focus back into the tall card from the next card.
 # TestCards_CardThatCannotBeCreated.qml is packed, but is not a card integration: a test adds it.
-add_test_plugin(guiv2tests.TestCards
+add_test_plugin(TestCards
 	SOURCES
 		TestCards_TallControlsCard.qml
 		TestCards_ControlsCard.qml

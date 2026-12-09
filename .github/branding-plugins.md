@@ -4,8 +4,8 @@ A custom branding plugin lets an OEM change the GUI's colors, fonts, and start-u
 
 This document is for OEM developers, and for AI agents that write or check a custom branding plugin for an OEM. It is complete on its own: you do not need to read gui-v2's internals. Two example plugins show the rules in practice:
 
-- `examples/guiv2examples.BrandingMinimalExample`: the smallest custom branding plugin, one color.
-- `examples/guiv2examples.BrandingExample`: backgrounds, a warning color, a slightly darker success green, the Light scheme's background factor, both logos, and the start-up gauge animation. Its README says what the result looks like on a device.
+- `examples/BrandingMinimalExample`: the smallest custom branding plugin, one color.
+- `examples/BrandingExample`: backgrounds, a warning color, a slightly darker success green, the Light scheme's background factor, both logos, and the start-up gauge animation. Its README says what the result looks like on a device.
 
 gui-v2 loads these examples only in a Debug build, or when it runs a UI test (`--ui-test`), because their app ID, `guiv2examples`, is only for gui-v2's examples.
 
@@ -29,12 +29,12 @@ Custom branding does not change:
 
 ## Quick start
 
-1. Make a directory named after your plugin, for example `OemApp.Branding`. The compiler names the plugin after the directory. The name is your app ID, a dot, and the plugin's own name, with the rules in [GUI plugins](gui-plugins.md#quick-start).
-2. Write `OemApp.Branding/Branding.qml`, following the rules below. Start from one of the examples.
+1. Make a directory for your plugin's files. Its name does not matter. The compiler names the plugin `<AppId>.<PluginName>`, from the app ID that you give with `--appid` and the name that you give with `--name`, for example `OemApp.Branding`, with the rules in [GUI plugins](gui-plugins.md#quick-start).
+2. Write `Branding.qml`, following the rules below. Start from one of the examples.
 3. Compile it, from that directory:
 
    ```
-   python3 <gui-v2>/tools/gui-v2-plugin-compiler.py --branding Branding.qml
+   python3 <gui-v2>/tools/gui-v2-plugin-compiler.py --appid OemApp --name Branding --branding Branding.qml
    ```
 
    On a GX device, the compiler is `/opt/victronenergy/gui-v2/gui-v2-plugin-compiler.py`, once installed as described in [GUI plugins](gui-plugins.md#quick-start). For a custom branding plugin, the compiler needs only Python 3, not Qt's tools.
@@ -175,8 +175,8 @@ For example, from the gui-v2 source directory, with the installer's logo in `com
 ```
 python3 tools/gui-v2-gxb-builder.py --app-id ExampleSolar --name "Example Solar" \
     --brand-color "#5A189A" \
-    --brand-icon examples/guiv2examples.BrandingExample/logo.svg \
-    --brand-wordmark examples/guiv2examples.BrandingExample/wordmark.svg \
+    --brand-icon examples/BrandingExample/logo.svg \
+    --brand-wordmark examples/BrandingExample/wordmark.svg \
     --company "Example Solar Ltd" --phone "+31 10 123 4567" \
     --contact "Jo Example" --email "support@example.com" \
     --website "https://www.example.com" \

@@ -19,8 +19,8 @@ This example uses cardType 1 (Controls).
 
 1) Build the plugin
 
-  cd examples/guiv2examples.CardExample/
-  python3 ../../tools/gui-v2-plugin-compiler.py \
+  cd examples/CardExample/
+  python3 ../../tools/gui-v2-plugin-compiler.py --appid guiv2examples --name CardExample \
     --card CardExample_BatteryCard.qml 1
 
 This produces guiv2examples.CardExample.json.

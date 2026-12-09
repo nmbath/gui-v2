@@ -27,8 +27,8 @@ the status bar in portrait layout.
 
 1) Compile
 
-  cd examples/guiv2examples.NavigationExample/
-  python3 ../../tools/gui-v2-plugin-compiler.py \
+  cd examples/NavigationExample/
+  python3 ../../tools/gui-v2-plugin-compiler.py --appid guiv2examples --name NavigationExample \
     --min-required-version v1.4.1 \
     --navigation NavigationExample_Page.qml \
       icon_brick.svg navigationexample_title BeforeNotifications
