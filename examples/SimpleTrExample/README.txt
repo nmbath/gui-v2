@@ -13,16 +13,16 @@ must follow are in .github/gui-plugins.md in the gui-v2 source.
 
 Either: run the following in a terminal which has sourced the Venus OS SDK environment:
 
-python3 ../../tools/gui-v2-plugin-compiler.py \
+python3 ../../tools/gui-v2-plugin-compiler.py --appid guiv2examples --name SimpleTrExample \
     --min-required-version v1.4.1 \
     --settings SimpleTrExample_PageSettingsSimple.qml
 
 Alternatively: copy the contents of this directory to the device, ssh in, and compile it on device (first install the compiler on the device, see .github/gui-plugins.md):
 
-rsync -avc . root@gx.device.ip.address:/tmp/guiv2examples.SimpleTrExample/
+rsync -avc . root@gx.device.ip.address:/tmp/SimpleTrExample/
 ssh root@gx.device.ip.address
-cd /tmp/guiv2examples.SimpleTrExample/
-python3 /opt/victronenergy/gui-v2/gui-v2-plugin-compiler.py \
+cd /tmp/SimpleTrExample/
+python3 /opt/victronenergy/gui-v2/gui-v2-plugin-compiler.py --appid guiv2examples --name SimpleTrExample \
     --min-required-version v1.4.1 \
     --settings SimpleTrExample_PageSettingsSimple.qml
 

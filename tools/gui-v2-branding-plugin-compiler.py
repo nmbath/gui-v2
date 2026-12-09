@@ -487,13 +487,6 @@ def reimpl_qt_rcc_from_memory(prefix, files):
 def compile_branding_plugin(args):
     """Checks the Branding file, then packs the plugin JSON."""
     compiler = plugin_compiler()
-    name_error = compiler.plugin_name_error(args.name)
-    if name_error:
-        print("\n\nERROR:", name_error)
-        sys.exit(1)
-    if args.name != os.path.basename(os.getcwd()):
-        print("\n\nERROR: plugin name does not match working directory name!")
-        sys.exit(1)
 
     mix_error = mixed_integration_error(
         len(args.branding) > 0,
@@ -558,9 +551,12 @@ def main(argv=None):
         prog='gui-v2-branding-plugin-compiler',
         description='Compiles a Branding plugin for gui-v2')
     parser.add_argument('--rcc', nargs='?', default='')
-    parser.add_argument('-n', '--name', default=os.path.basename(os.getcwd()),
-                        help='Plugin name: <AppId>.<PluginName>. Each part is a letter, then letters '
-                             'and digits, at most 32 characters')
+    parser.add_argument('-a', '--appid', default='',
+                        help='Required. The ID of the GX app the plugin is for: a letter, then letters and '
+                             'digits, at most 32 characters. The plugin is named <appid>.<name>')
+    parser.add_argument('-n', '--name', default='',
+                        help='Required. The plugin\'s own name within its app: a letter, then letters and '
+                             'digits, at most 32 characters')
     parser.add_argument('-v', '--version', default='1.0', help='The version of your plugin')
     parser.add_argument('-z', '--min-required-version', default='', help='The minimum gui-v2 version required for the plugin')
     parser.add_argument('-x', '--max-required-version', default='', help='The maximum gui-v2 version compatible with this plugin')
@@ -593,6 +589,10 @@ def main(argv=None):
         sys.exit(1)
     if not args.branding:
         print("\n\nERROR: --branding is required")
+        sys.exit(1)
+    name_error = plugin_compiler().check_plugin_name(args)
+    if name_error:
+        print("\n\nERROR:", name_error)
         sys.exit(1)
     if args.options and os.path.abspath(args.options) == os.path.abspath(args.name + '.json'):
         print("\n\nERROR: the --options file cannot be %s.json, which the compiler writes" % args.name)

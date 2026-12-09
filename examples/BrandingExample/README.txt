@@ -12,7 +12,7 @@ of its own.
 
 The rules that a Branding file must follow, and the list of Branding
 properties, are in .github/branding-plugins.md in the gui-v2 source.
-examples/guiv2examples.BrandingMinimalExample shows the smallest custom branding plugin: one color.
+examples/BrandingMinimalExample shows the smallest custom branding plugin: one color.
 
 Files:
 - Branding.qml: the custom branding values
@@ -32,14 +32,14 @@ Files:
 
 Either: run the following in a terminal which has sourced the Venus OS SDK environment:
 
-python3 ../../tools/gui-v2-plugin-compiler.py --branding Branding.qml
+python3 ../../tools/gui-v2-plugin-compiler.py --appid guiv2examples --name BrandingExample --branding Branding.qml
 
 Alternatively: copy the contents of this directory to the device, ssh in, and compile it on device (first install the compiler on the device, see .github/gui-plugins.md):
 
-rsync -avc . root@gx.device.ip.address:/tmp/guiv2examples.BrandingExample/
+rsync -avc . root@gx.device.ip.address:/tmp/BrandingExample/
 ssh root@gx.device.ip.address
-cd /tmp/guiv2examples.BrandingExample/
-python3 /opt/victronenergy/gui-v2/gui-v2-plugin-compiler.py --branding Branding.qml
+cd /tmp/BrandingExample/
+python3 /opt/victronenergy/gui-v2/gui-v2-plugin-compiler.py --appid guiv2examples --name BrandingExample --branding Branding.qml
 
 The compiler first checks Branding.qml: the imports, and a few names that
 must not appear (see .github/branding-plugins.md). It does not check the

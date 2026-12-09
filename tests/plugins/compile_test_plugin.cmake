@@ -7,9 +7,9 @@
 #
 #   cmake -DPYTHON=<python> -DCOMPILER=<compiler> -DLUPDATE=<lupdate> -DLRELEASE=<lrelease>
 #         -DRCC=<rcc> -DSOURCE_DIR=<plugin sources> -DWORK_DIR=<folder> -DOUTPUT=<json>
-#         -P compile_test_plugin.cmake -- <compiler arguments>
+#         -DAPP_ID=<app ID> -P compile_test_plugin.cmake -- --appid <app ID> --name <folder> <compiler arguments>
 #
-# The compiler packs every file in its working folder, and the folder must have the plugin's name.
+# The compiler packs every file in its working folder.
 # So WORK_DIR is emptied, and SOURCE_DIR's files are copied into it.
 
 file(REMOVE_RECURSE "${WORK_DIR}")
@@ -48,7 +48,9 @@ if (NOT result EQUAL 0)
 	message(FATAL_ERROR "The plugin compiler failed in ${WORK_DIR}")
 endif()
 
+# The compiler names the plugin <app ID>.<name>, and the name given is the folder's.
 get_filename_component(pluginName "${WORK_DIR}" NAME)
+set(pluginName "${APP_ID}.${pluginName}")
 get_filename_component(outputDir "${OUTPUT}" DIRECTORY)
 file(MAKE_DIRECTORY "${outputDir}")
 file(COPY_FILE "${WORK_DIR}/${pluginName}.json" "${OUTPUT}")

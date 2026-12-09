@@ -785,9 +785,10 @@ def strip_empty_sources(tsFiles):
             print("    failed to process", filename, e, file=sys.stderr)
 
 
-# A plugin name is a directory name, a JSON file name, a qrc prefix and a translation stem.
+# A plugin name is <AppId>.<PluginName>: a JSON file name, a qrc prefix and a translation stem.
 # gui-v2 rejects the same names. See GuiPluginLoader::checkPluginName().
 _PLUGIN_NAME_RE = re.compile(r'[A-Za-z][A-Za-z0-9]{0,31}\.[A-Za-z][A-Za-z0-9]{0,31}\Z')
+_NAME_PART_RE = re.compile(r'[A-Za-z][A-Za-z0-9]{0,31}\Z')
 _GX_HOST_RE = re.compile(r'[A-Za-z0-9][A-Za-z0-9.-]*\Z')
 _SSH_OPTIONS = ['-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes', '-o', 'StrictHostKeyChecking=accept-new']
 
@@ -798,6 +799,26 @@ def plugin_name_error(name):
         return None
     return ('plugin name %r must be <AppId>.<PluginName>, where each part starts with a letter, '
             'contains only letters and digits, and is at most 32 characters' % name)
+
+
+def check_plugin_name(args):
+    """Checks the plugin's name, names the plugin <appid>.<name>, and returns an error or None.
+
+    The app ID is the ID of the GX app the plugin belongs to, a namespace that keeps the app's
+    plugins apart from every other app's. The name is the plugin's own name within its app. Both
+    are required, and neither depends on the directory the compiler runs in."""
+    if not args.appid:
+        return '--appid is required'
+    if not args.name:
+        return '--name is required'
+    if not _NAME_PART_RE.fullmatch(args.appid):
+        return ('app ID %r must start with a letter, contain only letters and digits, and be at '
+                'most 32 characters' % args.appid)
+    if not _NAME_PART_RE.fullmatch(args.name):
+        return ('name %r must start with a letter, contain only letters and digits, and be at '
+                'most 32 characters' % args.name)
+    args.name = args.appid + '.' + args.name
+    return plugin_name_error(args.name)
 
 
 def gx_install_command(name, host, key_path):
@@ -936,9 +957,12 @@ if __name__ == '__main__':
         description='Compiles plugins for gui-v2 into json files')
 
     parser.add_argument('--rcc', nargs='?', default='') # debugging only...
-    parser.add_argument('-n', '--name', default=os.path.basename(os.getcwd()),
-                        help='Plugin name: <AppId>.<PluginName>. Each part is a letter, then letters '
-                             'and digits, at most 32 characters')
+    parser.add_argument('-a', '--appid', default='',
+                        help='Required. The ID of the GX app the plugin is for: a letter, then letters and '
+                             'digits, at most 32 characters. The plugin is named <appid>.<name>')
+    parser.add_argument('-n', '--name', default='',
+                        help='Required. The plugin\'s own name within its app: a letter, then letters and '
+                             'digits, at most 32 characters')
     parser.add_argument('-v', '--version', default='1.0', help='The version of your plugin')
     parser.add_argument('-z', '--min-required-version', default='', help='The minimum gui-v2 version required for the plugin')
     parser.add_argument('-x', '--max-required-version', default='', help='The maximum gui-v2 version compatible with this plugin')
@@ -984,12 +1008,9 @@ if __name__ == '__main__':
         completed = subprocess.run([sys.executable, script, *sys.argv[1:]])
         sys.exit(completed.returncode)
 
-    nameError = plugin_name_error(args.name)
+    nameError = check_plugin_name(args)
     if nameError:
         print("\n\nERROR:", nameError)
-        sys.exit(1)
-    if args.name != os.path.basename(os.getcwd()):
-        print("\n\nERROR: plugin name does not match working directory name!")
         sys.exit(1)
     if args.options and os.path.abspath(args.options) == os.path.abspath(args.name + '.json'):
         print("\n\nERROR: the --options file cannot be %s.json, which the compiler writes" % args.name)

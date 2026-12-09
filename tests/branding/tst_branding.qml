@@ -191,7 +191,7 @@ TestCase {
 			{
 				name: "guiv2tests.Zebra",
 				integrations: [
-					{ type: brandingIntegrationType, url: BrandingTestHelper.brandingFileUrl("guiv2examples.BrandingMinimalExample") },
+					{ type: brandingIntegrationType, url: BrandingTestHelper.brandingFileUrl("BrandingMinimalExample") },
 				],
 			},
 			{
@@ -266,7 +266,7 @@ TestCase {
 			name: "guiv2tests.Apple",
 			integrations: [
 				{ type: brandingIntegrationType, url: BrandingTestHelper.brandingFileUrl("valid") },
-				{ type: brandingIntegrationType, url: BrandingTestHelper.brandingFileUrl("guiv2examples.BrandingMinimalExample") },
+				{ type: brandingIntegrationType, url: BrandingTestHelper.brandingFileUrl("BrandingMinimalExample") },
 			],
 		}]
 		const result = BrandingTestHelper.enableFirstBrandingPlugin(JSON.stringify(plugins))
@@ -783,10 +783,10 @@ TestCase {
 		sourceSize: Qt.size(285, 54)
 	}
 
-	// examples/guiv2examples.BrandingExample loads without warnings, and gives the colors that its README describes.
+	// examples/BrandingExample loads without warnings, and gives the colors that its README describes.
 	function test_brandingExample() {
 		failOnWarning(/./)
-		const result = BrandingTestHelper.loadBrandingFile("guiv2examples.BrandingExample")
+		const result = BrandingTestHelper.loadBrandingFile("BrandingExample")
 		verify(result.valid)
 		BrandingTestHelper.setThemeBranding([Object.assign({ pluginName: result.pluginName }, result.data)])
 
@@ -818,15 +818,15 @@ TestCase {
 			exampleLogo.source = logo
 			tryCompare(exampleLogo, "status", Image.Ready)
 		}
-		compare(exampleLogo.source.toString(), "qrc:/branding-test/guiv2examples.BrandingExample/wordmark.svg")
-		compare(Theme.splash_gauge_animation.toString(), "qrc:/branding-test/guiv2examples.BrandingExample/splash_gauge.gif")
+		compare(exampleLogo.source.toString(), "qrc:/branding-test/BrandingExample/wordmark.svg")
+		compare(Theme.splash_gauge_animation.toString(), "qrc:/branding-test/BrandingExample/splash_gauge.gif")
 		compare(Theme.splash_gauge_animation_light.toString(), "")
 	}
 
-	// examples/guiv2examples.BrandingMinimalExample changes the brand color and nothing else.
+	// examples/BrandingMinimalExample changes the brand color and nothing else.
 	function test_brandingMinimalExample() {
 		failOnWarning(/./)
-		const result = BrandingTestHelper.loadBrandingFile("guiv2examples.BrandingMinimalExample")
+		const result = BrandingTestHelper.loadBrandingFile("BrandingMinimalExample")
 		verify(result.valid)
 		compare(Object.keys(result.data), ["color_brand"])
 		BrandingTestHelper.setThemeBranding([Object.assign({ pluginName: result.pluginName }, result.data)])

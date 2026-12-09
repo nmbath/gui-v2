@@ -173,10 +173,10 @@ class RequiredGuiPluginsVersionTest(unittest.TestCase):
         api = compiler.load_guiplugins_api()
         firstVersion = api['version'].split('.')[0] + '.0'
         expected = {
-            'guiv2examples.DeviceListExample': firstVersion,
-            'guiv2examples.FullApiExample': api['version'],
-            'guiv2examples.SimpleExample': firstVersion,
-            'guiv2examples.SimpleTrExample': firstVersion,
+            'DeviceListExample': firstVersion,
+            'FullApiExample': api['version'],
+            'SimpleExample': firstVersion,
+            'SimpleTrExample': firstVersion,
         }
         for name, version in expected.items():
             with self.subTest(example=name):
@@ -499,9 +499,10 @@ class OptionsFileTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return work
 
-    def run_compiler(self, files, args, options=None):
-        """Runs the compiler in a plugin directory holding files. options, if given, is written to an
-        --options file outside that directory."""
+    def run_compiler(self, files, args, options=None, directory='gui-v2', appId='OemApp', name='OemName'):
+        """Runs the compiler in a plugin directory holding files, with --appid appId and --name name
+        if they are given. The directory's name plays no part in the plugin's name.
+        options, if given, is written to an --options file outside that directory."""
         tmpDir = tempfile.TemporaryDirectory()
         self.addCleanup(tmpDir.cleanup)
         tmp = tmpDir.name
@@ -512,16 +513,20 @@ class OptionsFileTest(unittest.TestCase):
             with open(path, 'w') as script:
                 script.write('#!/bin/sh\nexit 0\n')
             os.chmod(path, 0o755)
-        work = os.path.join(tmp, 'OemApp.OemName')
+        work = os.path.join(tmp, directory)
         os.mkdir(work)
-        for name, contents in files.items():
-            with open(os.path.join(work, name), 'w' if isinstance(contents, str) else 'wb') as file:
+        for fileName, contents in files.items():
+            with open(os.path.join(work, fileName), 'w' if isinstance(contents, str) else 'wb') as file:
                 file.write(contents)
         if options is not None:
             optionsPath = os.path.join(tmp, 'options.json')
             with open(optionsPath, 'w', encoding='utf-8') as file:
                 file.write(options if isinstance(options, str) else json.dumps(options))
             args = args + ['--options', optionsPath]
+        if name:
+            args = ['--name', name] + args
+        if appId:
+            args = ['--appid', appId] + args
         env = dict(os.environ, PATH=tools + os.pathsep + os.environ.get('PATH', ''))
         result = subprocess.run([sys.executable, '-B', os.path.join(TOOLS_DIR, 'gui-v2-plugin-compiler.py'),
                                  '--rcc', 'skip', '--qml-import-path', tmp] + args,
@@ -531,6 +536,32 @@ class OptionsFileTest(unittest.TestCase):
     def read(self, work, name):
         with open(os.path.join(work, name), encoding='utf-8') as file:
             return json.load(file)
+
+    def test_app_id_and_name_name_the_plugin(self):
+        for appId, name, options, directory in (
+                ('OemApp', 'OemName', None, 'gui-v2'),
+                (None, None, {'appid': 'OemApp', 'name': 'OemName'}, 'gui-v2'),
+                ('OemApp', 'OemName', None, 'Other.Folder')):
+            with self.subTest(appId=appId, options=options, directory=directory):
+                result, work = self.run_compiler(
+                    {'Settings.qml': self.SETTINGS, 'OemApp.OemName.rcc': b'plugin'},
+                    ['--settings', 'Settings.qml'], options, directory=directory, appId=appId, name=name)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                plugin = self.read(work, 'OemApp.OemName.json')
+                self.assertEqual(plugin['name'], 'OemApp.OemName')
+                self.assertEqual(plugin['integrations'][0]['url'], 'qrc:/OemApp.OemName/Settings.qml')
+
+    def test_app_id_and_name_are_required(self):
+        for appId, name, error in (
+                (None, 'OemName', '--appid is required'),
+                ('OemApp', None, '--name is required'),
+                ('Oem_App', 'OemName', "app ID 'Oem_App' must start with a letter"),
+                ('OemApp', 'Oem.Name', "name 'Oem.Name' must start with a letter")):
+            with self.subTest(appId=appId, name=name):
+                result, _ = self.run_compiler({'Settings.qml': self.SETTINGS}, ['--settings', 'Settings.qml'],
+                                              appId=appId, name=name)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(error, result.stdout + result.stderr)
 
     def test_options_from_an_options_file(self):
         work = self.compile(
@@ -802,17 +833,17 @@ class BrandingCheckTest(unittest.TestCase):
     def test_packed_paths_are_relative_to_the_working_directory(self):
         self.assertEqual(branding.branding_packed_paths('Branding.qml', ['logo.svg', 'fonts/a.ttf']),
                          ['logo.svg', 'fonts/a.ttf'])
-        self.assertEqual(branding.branding_packed_paths('examples/guiv2examples.BrandingExample/Branding.qml',
+        self.assertEqual(branding.branding_packed_paths('examples/BrandingExample/Branding.qml',
                                                         ['logo.svg']),
-                         ['examples/guiv2examples.BrandingExample/logo.svg'])
+                         ['examples/BrandingExample/logo.svg'])
 
 
 class BrandingCompilerDelegationTest(unittest.TestCase):
     def test_plugin_compiler_runs_the_branding_compiler_for_branding(self):
         script = os.path.join(TOOLS_DIR, 'gui-v2-plugin-compiler.py')
-        directory = os.path.join(EXAMPLES_DIR, 'guiv2examples.BrandingExample')
+        directory = os.path.join(EXAMPLES_DIR, 'BrandingExample')
         completed = subprocess.run(
-            [sys.executable, script, '--name', 'guiv2examples.BrandingExample', '--branding', 'Branding.qml',
+            [sys.executable, script, '--appid', 'guiv2examples', '--name', 'BrandingExample', '--branding', 'Branding.qml',
              '--settings', 'Page.qml'],
             cwd=directory, capture_output=True, text=True)
         output = completed.stdout + completed.stderr
@@ -825,13 +856,20 @@ class BrandingOptionsFileTest(unittest.TestCase):
     """The branding compiler reads an --options file as the plugin compiler does. The plugin
     compiler passes its --options on when the file sets branding."""
 
-    def run_main(self, args, options):
+    def run_main(self, args, options, directory='gui-v2', appId='OemApp', name='OemName'):
         branding.plugin_compiler()  # Loaded before open() is replaced.
+        # The working directory's name plays no part in the plugin's name.
+        tmpDir = tempfile.TemporaryDirectory()
+        self.addCleanup(tmpDir.cleanup)
+        work = os.path.join(tmpDir.name, directory)
+        os.mkdir(work)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(work)
         with patch('builtins.open', mock_open(read_data=json.dumps(options))), \
                 patch.object(branding, 'compile_branding_plugin') as compile_plugin, \
                 contextlib.redirect_stdout(io.StringIO()) as output:
             with self.assertRaises(SystemExit) as exited:
-                branding.main(['--name', 'OemApp.OemName'] + args)
+                branding.main((['--appid', appId] if appId else []) + (['--name', name] if name else []) + args)
         return exited.exception.code, compile_plugin, output.getvalue()
 
     def test_options_from_an_options_file(self):
@@ -847,6 +885,13 @@ class BrandingOptionsFileTest(unittest.TestCase):
             ['--options', 'options.json', '--version', '3.0'], {'branding': 'Branding.qml', 'version': '2.1'})
         self.assertEqual(code, 0, output)
         self.assertEqual(compile_plugin.call_args.args[0].version, '3.0')
+
+    def test_app_id_and_name_from_an_options_file_name_the_plugin(self):
+        code, compile_plugin, output = self.run_main(
+            ['--options', 'options.json'], {'branding': 'Branding.qml', 'appid': 'OemApp', 'name': 'OemName'},
+            appId=None, name=None)
+        self.assertEqual(code, 0, output)
+        self.assertEqual(compile_plugin.call_args.args[0].name, 'OemApp.OemName')
 
     def test_options_file_cannot_be_the_plugin_file(self):
         code, compile_plugin, output = self.run_main(['--options', 'OemApp.OemName.json'], {'branding': 'Branding.qml'})
@@ -972,8 +1017,8 @@ class ExampleBrandingTest(unittest.TestCase):
 
     # Example directory: the image and font files, other than Branding.qml, that the compiler packs.
     EXAMPLES = {
-        'guiv2examples.BrandingExample': ['logo.svg', 'splash_gauge.gif', 'wordmark.svg'],
-        'guiv2examples.BrandingMinimalExample': [],
+        'BrandingExample': ['logo.svg', 'splash_gauge.gif', 'wordmark.svg'],
+        'BrandingMinimalExample': [],
     }
 
     def test_branding_check(self):
@@ -1014,13 +1059,13 @@ class RccTest(unittest.TestCase):
     # and does not compress: FullApiExample_Settings.qml compresses by 67% and FullApiExample_Device.qml
     # by 72%, either side of the 70% that rcc needs.
     FILES = [
-        'examples/guiv2examples.BrandingExample/Branding.qml',
-        'examples/guiv2examples.BrandingExample/logo.svg',
-        'examples/guiv2examples.BrandingExample/splash_gauge.gif',
-        'examples/guiv2examples.BrandingExample/wordmark.svg',
-        'examples/guiv2examples.BrandingMinimalExample/Branding.qml',
-        'examples/guiv2examples.FullApiExample/FullApiExample_Device.qml',
-        'examples/guiv2examples.FullApiExample/FullApiExample_Settings.qml',
+        'examples/BrandingExample/Branding.qml',
+        'examples/BrandingExample/logo.svg',
+        'examples/BrandingExample/splash_gauge.gif',
+        'examples/BrandingExample/wordmark.svg',
+        'examples/BrandingMinimalExample/Branding.qml',
+        'examples/FullApiExample/FullApiExample_Device.qml',
+        'examples/FullApiExample/FullApiExample_Settings.qml',
         'tools/branding-properties.json',
     ]
 

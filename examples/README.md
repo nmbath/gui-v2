@@ -8,10 +8,10 @@ deploy instructions.
 
 | Type | Name                       | Where it appears                                     | Example                              |
 | ---- | -------------------------- | ---------------------------------------------------- | ------------------------------------ |
-| 1    | **PluginSettingsPage**     | Settings > Integrations > UI Plugins > *your plugin* | `guiv2examples.SimpleExample/`, `guiv2examples.SimpleTrExample/` |
-| 2    | **DeviceListSettingsPage** | Device list settings for a specific product ID       | `guiv2examples.DeviceListExample/`   |
-| 3    | **NavigationPage**         | Main navigation bar, at a named location (default: `BeforeNotifications`). The location name is the last compiler argument; an integer is an error. | `guiv2examples.NavigationExample/`   |
-| 5    | **QuickAccessPaneCard**    | Card injected into the Controls or Switches pane     | `guiv2examples.CardExample/`         |
+| 1    | **PluginSettingsPage**     | Settings > Integrations > UI Plugins > *your plugin* | `SimpleExample/`, `SimpleTrExample/` |
+| 2    | **DeviceListSettingsPage** | Device list settings for a specific product ID       | `DeviceListExample/`   |
+| 3    | **NavigationPage**         | Main navigation bar, at a named location (default: `BeforeNotifications`). The location name is the last compiler argument; an integer is an error. | `NavigationExample/`   |
+| 5    | **QuickAccessPaneCard**    | Card injected into the Controls or Switches pane     | `CardExample/`         |
 
 A quick access pane (type 4) is not supported yet.
 
@@ -24,8 +24,11 @@ another integration, and gui-v2 does not enable a plugin that has both.
 
 A plugin's name is `<AppId>.<PluginName>`, for example
 `MyApp.MyPlugin`. Each part starts with a letter, and contains only
-letters and digits, up to 32 characters. The compiler requires the
-plugin's directory to have the same name, and gui-v2 finds the
+letters and digits, up to 32 characters. The compiler takes the app ID
+from `--appid` and the plugin's own name from `--name`. Both are
+required, and the directory's name does not matter. The examples are
+compiled with `--appid guiv2examples` and `--name` set to the example's
+name, such as `SimpleExample`. gui-v2 finds the
 plugin's translations only if its `.ts` files are named
 `<AppId>.<PluginName>_<language>.ts`.
 
@@ -41,8 +44,8 @@ Python 3, and the Qt tools `lupdate`, `lrelease` and `rcc` in PATH.
 The Branding examples need only Python 3.
 
 ```
-cd examples/guiv2examples.SimpleExample/
-python3 ../../tools/gui-v2-plugin-compiler.py \
+cd examples/SimpleExample/
+python3 ../../tools/gui-v2-plugin-compiler.py --appid guiv2examples --name SimpleExample \
     --settings SimpleExample_PageSettingsSimple.qml
 ```
 
