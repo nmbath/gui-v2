@@ -4,8 +4,10 @@ A custom branding plugin lets an OEM change the GUI's colors, fonts, and start-u
 
 This document is for OEM developers, and for AI agents that write or check a custom branding plugin for an OEM. It is complete on its own: you do not need to read gui-v2's internals. Two example plugins show the rules in practice:
 
-- `examples/BrandingMinimalExample`: the smallest custom branding plugin, one color.
-- `examples/BrandingExample`: backgrounds, a warning color, a slightly darker success green, the Light scheme's background factor, both logos, and the start-up gauge animation. Its README says what the result looks like on a device.
+- `examples/guiv2examples.BrandingMinimalExample`: the smallest custom branding plugin, one color.
+- `examples/guiv2examples.BrandingExample`: backgrounds, a warning color, a slightly darker success green, the Light scheme's background factor, both logos, and the start-up gauge animation. Its README says what the result looks like on a device.
+
+gui-v2 loads these examples only in a Debug build, or when it runs a UI test (`--ui-test`), because their app ID, `guiv2examples`, is only for gui-v2's examples.
 
 ## What custom branding changes, and what it does not
 
@@ -27,22 +29,23 @@ Custom branding does not change:
 
 ## Quick start
 
-1. Make a directory named after your plugin, for example `OemName`. The compiler names the plugin after the directory.
-2. Write `OemName/Branding.qml`, following the rules below. Start from one of the examples.
+1. Make a directory named after your plugin, for example `OemApp.Branding`. The compiler names the plugin after the directory. The name is your app ID, a dot, and the plugin's own name, with the rules in [GUI plugins](gui-plugins.md#quick-start).
+2. Write `OemApp.Branding/Branding.qml`, following the rules below. Start from one of the examples.
 3. Compile it, from that directory:
 
    ```
    python3 <gui-v2>/tools/gui-v2-plugin-compiler.py --branding Branding.qml
    ```
 
-   On a GX device, the compiler is `/opt/victronenergy/gui-v2/gui-v2-plugin-compiler.py`, once installed as described in [GUI plugins](gui-plugins.md#quick-start).
-4. Fix every problem the compiler reports, and compile again, until it succeeds. It writes `OemName.json`.
-5. Install it on a GX device by adding `--install <gx-host> --ssh-key <private-key>` to the compile command, or by hand: copy `OemName.json` to `/data/apps/available/OemName/gui-v2/`, then `ln -s /data/apps/available/OemName /data/apps/enabled/OemName`.
+   On a GX device, the compiler is `/opt/victronenergy/gui-v2/gui-v2-plugin-compiler.py`, once installed as described in [GUI plugins](gui-plugins.md#quick-start). For a custom branding plugin, the compiler needs only Python 3, not Qt's tools.
+4. Fix every problem the compiler reports, and compile again, until it succeeds. It writes `OemApp.Branding.json`.
+5. Install it on a GX device by adding `--install <gx-host> --ssh-key <private-key>` to the compile command, or by hand: copy `OemApp.Branding.json` to `/data/apps/available/OemApp.Branding/gui-v2/`, then `ln -s /data/apps/available/OemApp.Branding /data/apps/enabled/OemApp.Branding`.
 6. Look at the device. The colors change straight away. The start-up logos and gauge animation show only when the GUI starts: restart it with `svc -d /service/start-gui && svc -u /service/start-gui`. Switch Settings -> General -> Display & Appearance -> GX display appearance between Dark and Light, and check both.
+7. To ship the plugin, pack it into a `.gxb` file. See [Packing a branding package](#packing-a-branding-package).
 
-To remove the custom branding, remove the link: `rm /data/apps/enabled/OemName`.
+To remove the custom branding, remove the link: `rm /data/apps/enabled/OemApp.Branding`.
 
-A plugin can have a custom branding integration and other integrations, such as a settings page. Compile it with `--branding Branding.qml` and the other options together.
+A custom branding plugin must not have any other integration, such as a settings page. The compiler rejects `--branding` together with another integration option, and the GUI does not enable a plugin that has both. Put other integrations in a separate plugin.
 
 ## Rules for Branding.qml
 
@@ -51,6 +54,8 @@ The GUI reads each value once, when the plugin loads, and then destroys the obje
 Do not start other objects, load scripts, or do I/O from this file. The compiler rejects a file that contains any of these names:
 
 `XMLHttpRequest`, `WebSocket`, `LocalStorage`, `createQmlObject`, `createObject`, `createComponent`, `WorkerScript`, `openUrlExternally`, `setContextProperty`, `Qt.include`, `Qt.quit`, `Qt.exit`.
+
+A custom branding plugin has no translations. The compiler also rejects a file that contains `qsTr`, `qsTrId` or `qsTranslate`.
 
 Text in a comment does not count. A name inside a string does count. `//` hides the rest of its line, and `/*` hides through the next `*/`, even inside a string. This is a text search for a few obvious cases, not a complete check and not a QML parser. If the file does something else when it loads, that is not supported. The GUI may misbehave, and that is not a bug in gui-v2.
 
@@ -62,7 +67,7 @@ The compiler enforces the import rule and that name search. It does not check pr
 4. **Values the GUI accepts.** The compiler does not check these. The GUI does, when it loads the plugin.
    - Colors must be opaque. Write `"#RGB"`, `"#RRGGBB"`, or an SVG color name such as `"orange"`. The GUI ignores, and logs, a color that is not opaque, including `"transparent"`. QML's 8-digit form is `#AARRGGBB`, with the alpha first; CSS's `#RRGGBBAA` is not the same color.
    - File paths are relative to `Branding.qml`. Write `"logo.svg"`, not a `qrc:` or `file:` URL, not a leading `/`, and not `..`. Logos are `.svg` or `.png`. Font files are `.ttf` or `.otf`. Gauge animations are `.gif`. With `--branding`, the compiler packs every such file in the plugin directory and its subdirectories. It does not read the paths out of the file, so a file that is not in that directory is not packed.
-   - `font_family` and `quantity_font_family` must name a family that `font_files` in this same file registers. If not, the GUI ignores this plugin's custom branding and logs why. The plugin's other integrations still load.
+   - `font_family` and `quantity_font_family` must name a family that `font_files` in this same file registers. If not, the GUI ignores this plugin's custom branding and logs why.
    - `light_mode_background_factor` must be more than 0 and at most 2. The GUI ignores a value outside that range, and logs it.
 5. **Do not touch gui-v2's own files.** Do not edit gui-v2's theme JSON files, and do not copy files over gui-v2's images. Custom branding is only what `Branding.qml` sets.
 
@@ -72,22 +77,22 @@ The GUI ignores, and logs, a `Branding.qml` that does not load. It also logs a w
 
 - **One set of colors, for the Dark scheme.** The `color_` properties are the Dark scheme's colors. The GUI computes the Light scheme from them. There are no Light-only properties.
 - **The brand, info, success, warning, and critical colors are the same in both schemes.** Choose colors that work on both the Dark and the Light background.
-- **The Light backgrounds** are the Dark backgrounds with their lightness inverted, keeping their hue. `light_mode_background_factor` adjusts this: 1.0 is the plain inversion, a lower value makes the Light backgrounds grayer (`BrandingExample` uses 0.45 for mid gray), and a higher value spreads them apart.
+- **The Light backgrounds** are the Dark backgrounds with their lightness inverted, keeping their hue. `light_mode_background_factor` adjusts this: 1.0 is the plain inversion, a lower value makes the Light backgrounds grayer (`guiv2examples.BrandingExample` uses 0.45 for mid gray), and a higher value spreads them apart.
 - **Set the backgrounds together.** The background factor, `color_background_secondary`, and `color_background_page` are chosen to suit one `color_background_primary`. They are read from the Branding whose `color_background_primary` is used. If your plugin sets `color_background_primary`, that is your plugin: set the factor and the other two colors in the same file, or the factor is 1.0 and the two colors are computed from `color_background_primary`, not taken from Victron. If your plugin sets `color_background_secondary` or `color_background_page` without setting `color_background_primary`, those two still replace Victron's. See [One custom branding plugin](#one-custom-branding-plugin).
 - **Text.** The Light scheme's text colors are computed from the Dark ones for contrast. `color_font_primary` on `color_background_primary` should have a contrast ratio of at least 4.5:1, or the GUI logs a warning. `color_font_secondary` is made darker or lighter, in each scheme, until it has at least 3:1 on the backgrounds.
 - **Text on colored fills**, such as a label on a brand-colored button, is chosen automatically: white if white has at least 3:1 contrast on every fill the text is drawn on, otherwise a dark text color. If that dark color is still under 3:1, it is darkened toward black until it is not. A toast's text and icon use one color, chosen for the dimmed background only. The icon on the status strip may be below 3:1, as on Victron's warning toast. An animated accept button is drawn on both its resting fill and its sliding fill, so a light status color can force dark text.
 - **Overview battery gauge.** The readings are drawn on both the filled part and the unfilled part. If those two are too close in brightness for one text color, the fill is made darker or lighter until the readings can be read on both. A white brand does not leave that fill white.
 - **The selected Off side of a switch** uses the label chosen for the full brand color. If that label cannot be read on the dimmed brand fill, the fill is made darker or lighter until it can.
-- **Keep success, warning, and critical distinct from the brand, and from each other.** Nothing checks this. If your brand color is orange or red, change `color_warning` or `color_critical` so that a warning does not look like a brand-colored button. `color_info` may be the brand color. `BrandingExample` sets `color_info` to its orange brand, and uses an amber warning so a warning does not look like a brand-colored button.
+- **Keep success, warning, and critical distinct from the brand, and from each other.** Nothing checks this. If your brand color is orange or red, change `color_warning` or `color_critical` so that a warning does not look like a brand-colored button. `color_info` may be the brand color. `guiv2examples.BrandingExample` sets `color_info` to its orange brand, and uses an amber warning so a warning does not look like a brand-colored button.
 - **The key navigation highlight** (shown when using keys or buttons, not touch) is drawn in the success color in the Dark scheme, and in the warning color in the Light scheme.
-- **Check the result in both schemes.** Nothing checks that a brand or status color stands out from the background. For example, a mid orange brand on a mid gray Light background is hard to see as a fill. The `BrandingExample` README lists the weak spots that this example has on purpose.
+- **Check the result in both schemes.** Nothing checks that a brand or status color stands out from the background. For example, a mid orange brand on a mid gray Light background is hard to see as a fill. The `guiv2examples.BrandingExample` README lists the weak spots that this example has on purpose.
 
 ## Logos
 
 - The start-up screen draws the icon and the wordmark on top of each other, both stretched to the same box. Victron's two images share a 285x54 canvas, with the icon at the left and the wordmark to its right, and transparency elsewhere. Draw yours on a 285x54 canvas, in the same places. Other sizes are stretched.
 - Set both `splash_logo_icon` and `splash_logo_text`. If you set only the icon, Victron's wordmark is still shown next to it.
 - With no custom branding plugin, Victron's icon and wordmark keep their design colors: white in Dark; in Light, a blue icon and a black wordmark.
-- A plugin logo is drawn in one color, the scheme's main text color: white in Dark, dark gray in Light, unless the plugin changes that text color. A Victron file the plugin does not replace is drawn the same way. Set `splash_logo_icon_preserve_colors` or `splash_logo_text_preserve_colors` to `true` to draw that logo in its own colors. One file serves both schemes, so a logo in its own colors must read on both the Dark and the Light background (`BrandingExample`'s icon has a dark outline for this).
+- A plugin logo is drawn in one color, the scheme's main text color: white in Dark, dark gray in Light, unless the plugin changes that text color. A Victron file the plugin does not replace is drawn the same way. Set `splash_logo_icon_preserve_colors` or `splash_logo_text_preserve_colors` to `true` to draw that logo in its own colors. One file serves both schemes, so a logo in its own colors must read on both the Dark and the Light background (`guiv2examples.BrandingExample`'s icon has a dark outline for this).
 - In SVG files, draw text as paths, not as SVG text: the device may not have the font.
 
 ## Gauge animation
@@ -100,7 +105,7 @@ The GUI ignores, and logs, a `Branding.qml` that does not load. It also logs a w
 ## Fonts
 
 - List the font files in `font_files`, and name the family in `font_family`, the font for all text except quantities, and `quantity_font_family`, the font for numbers with their units.
-- The family must be one that a font file in this same file registers. Do not name a family that another plugin's file provides, or a font that is only installed on the device. If you do, the GUI ignores this plugin's custom branding and logs why. The plugin's other integrations still load.
+- The family must be one that a font file in this same file registers. Do not name a family that another plugin's file provides, or a font that is only installed on the device. If you do, the GUI ignores this plugin's custom branding and logs why.
 - The font must have the letters of every language your product ships. For a language it does not have the letters for, the GUI uses its built-in font (Roboto) instead, and logs it. Languages that have their own font on the device, such as Chinese, Japanese, Arabic, and Thai, always keep it.
 - The quantity font is used for every language, and needs digits of equal width (tabular digits), or values jitter as they change.
 
@@ -118,7 +123,7 @@ Branding {
 
 ## One custom branding plugin
 
-Only one custom branding plugin is used. If more than one is enabled, the GUI uses the first one in the order it loads plugins, and does not enable the others. A later plugin that has a custom branding integration is not enabled, including its other pages. The GUI logs:
+Only one custom branding plugin is used. If more than one is enabled, the GUI uses the first one in the order it loads plugins, and does not enable the others. The GUI logs:
 
 `Refusing to enable branding plugin <name> as a prior branding plugin is already enabled`
 
@@ -126,7 +131,7 @@ Plugins are loaded in directory-path order, and by file name within a directory.
 
 A property the active plugin does not set keeps Victron's value. The exceptions are the background factor, `color_background_secondary` and `color_background_page`, which follow `color_background_primary` as described in [Colors](#colors). A font family is not shared: the plugin that names it must also list the font file. Another plugin's file does not count.
 
-If a Branding file cannot be loaded, that plugin is not the active custom branding plugin. Its other pages still load, and the next custom branding plugin can be used. A plugin should have one custom branding integration. If it has more than one, only the first that loads is used.
+If a Branding file cannot be loaded, that plugin is not the active custom branding plugin, and the next custom branding plugin can be used. A plugin should have one custom branding integration. If it has more than one, only the first that loads is used.
 
 ## Checking your work
 
@@ -144,13 +149,61 @@ This is the loop to follow, by hand or as an agent:
 5. Check the GUI's log for warnings that name your plugin.
 6. To compare your plugin with the Victron colors on a desktop build, capture the same pages with and without it, as described in [Capturing with a custom branding plugin](visual-regression-tests.md#capturing-with-a-custom-branding-plugin).
 
+## Packing a branding package
+
+A `.gxb` file is a branding package for a GX device. It holds a custom branding plugin, an installer's logo, a file of SSH keys, or any of these. Build it with `tools/gui-v2-gxb-builder.py`. It needs only Python 3, and these files next to it, which are installed with it: `gui-v2-gxa-builder.py`, `gui-v2-branding-plugin-compiler.py`, `gui-v2-plugin-compiler.py` and `branding-properties.json`. It writes only the `.gxb` file.
+
+`--app-id`, `--name`, `--description`, `--min-venus-os`, `--company`, `--company-address`, `--contact`, `--email`, `--website`, `--phone` and `--license` are as for a `.gxa` file: see [Packing an app](gui-plugins.md#packing-an-app). The version, `--version`, defaults to `1.0`, and is also the version of a plugin that the builder writes. The builder writes `<AppId>.gxb`, or the file given with `--output`. A file given with `--output` must end in `.gxb`. If its name has no extension, the builder adds `.gxb`.
+
+The custom branding plugin is either:
+
+- a compiled custom branding plugin, given with `-b FILE` (`--branding-plugin`). Its name must start with the app ID and a dot. It must have a Branding integration, and no other integration; or
+- a plugin that the builder writes, named `<AppId>.Branding`, so you do not write a `Branding.qml`. `--brand-color` (`#RRGGBB`) sets `color_brand` and `color_info`. `--brand-icon` and `--brand-wordmark` (`.svg` or `.png`) set `splash_logo_icon` and `splash_logo_text`, as described in [Logos](#logos). Give both, or neither: if only one is given, the builder warns and leaves it out.
+
+`-b` cannot be combined with `--brand-color`, `--brand-icon` or `--brand-wordmark`.
+
+The installer's details are the details of the app's maker, `--company`, `--company-address`, `--contact`, `--email`, `--website` and `--phone`, with the company's logo, `--logo`, an `.svg` or `.png` file.
+
+`--ssh-key` is a file of SSH keys, which the builder packs unchanged.
+
+The builder needs a custom branding plugin, `--logo` or `--ssh-key`, or more than one of these.
+
+On the GX device, venus-app-manager publishes the installer's details. While the company name and the logo are set, gui-v2 shows the logo in the status bar. In the landscape layout, the logo is shown on every page in the navigation bar, but not on the pages opened from them. In the portrait layout, it is shown only on the Brief page, in place of the page's title. A click on the logo shows the details, but not the company address. In the landscape layout, a QR code for the website is shown beside the details. In the portrait layout, there is no QR code. In the remote console in a web browser, there is no QR code, and the website is a link. The link opens only an `http://` or `https://` address, or a website with no scheme, such as `www.example.com`, which it opens with `https://`. gui-v2 draws the logo in its own colors. Draw it for a dark background: in the Light color scheme, gui-v2 inverts its lightness, so dark becomes light and light becomes dark, and each color keeps its hue.
+
+For example, from the gui-v2 source directory, with the installer's logo in `company-logo.svg`:
+
+```
+python3 tools/gui-v2-gxb-builder.py --app-id ExampleSolar --name "Example Solar" \
+    --brand-color "#5A189A" \
+    --brand-icon examples/guiv2examples.BrandingExample/logo.svg \
+    --brand-wordmark examples/guiv2examples.BrandingExample/wordmark.svg \
+    --company "Example Solar Ltd" --phone "+31 10 123 4567" \
+    --contact "Jo Example" --email "support@example.com" \
+    --website "https://www.example.com" \
+    --logo company-logo.svg \
+    --license LICENSE.txt
+```
+
+This writes `ExampleSolar.gxb`. It is a zip file with the same files as a `.gxa` file, in the same order: `gxapp.json`, `LICENSE`, `ExampleSolar.zip` and `SHA256SUMS`. In `gxapp.json`, `Components` holds:
+
+- `Gui`, a list that holds the name of the custom branding plugin, if there is one;
+- `Logo`, the file name of the logo, if it is given;
+- `Sshkey`, the file name of the file of SSH keys, if it is given.
+
+`ExampleSolar.zip` holds:
+
+- `gui-v2/ExampleSolar.Branding.json`: the custom branding plugin;
+- `logos/company-logo.svg`: the logo.
+
+With `--ssh-key`, it also holds `ssh/<file name>`, the file of SSH keys.
+
 ## Versioning
 
 `Victron.Branding` has its own version, `major.minor`, separate from gui-v2's version and from the other plugin modules.
 
 - **Minor versions add properties.** The property reference says which version added each property ("Added in").
 - **The required version.** The compiler writes `requiredBrandingVersion` into the plugin's JSON file: the lowest `Victron.Branding` version that has every property it can see. It sees a property only when that property is written on its own line, as `name: value`, with nothing before the name except spaces or tabs. A plugin that sets only properties from 1.0 needs 1.0, even if the compiler was built for a newer version, so it still runs on older GX devices. A property set in any other way is not counted. If that property is newer than the version written here, an older GUI fails to load the file, instead of logging the version it needs.
-- **What the GUI does with it.** If the GUI's `Victron.Branding` has a different major version, or an older minor version, than `requiredBrandingVersion`, the GUI ignores the plugin's custom branding integration and logs why, for example `Ignoring the branding integration in plugin OemName - it needs Victron.Branding 1.2, but this GUI only has 1.1`. The plugin's other integrations still load. A plugin without `requiredBrandingVersion` is not checked.
+- **What the GUI does with it.** If the GUI's `Victron.Branding` has a different major version, or an older minor version, than `requiredBrandingVersion`, the GUI ignores the plugin's custom branding integration and logs why, for example `Ignoring the branding integration in plugin OemApp.Branding - it needs Victron.Branding 1.2, but this GUI only has 1.1`. A plugin without `requiredBrandingVersion` is not checked.
 - **Deprecation.** A property that is to be removed is first marked as deprecated in the property reference, and from then on the GUI logs a warning, once, when a plugin sets it. It is removed only in the next major version. No property is deprecated yet.
 - **Major versions** remove or change properties. When a new major version is announced, plugin authors must port their plugins to the new API.
 
