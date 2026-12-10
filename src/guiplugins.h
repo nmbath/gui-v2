@@ -112,14 +112,22 @@ public:
 	static QString checkRequiredGuiPluginsVersion(const QJsonValue &value);
 
 	// Checks a plugin name from a compiled plugin. Returns an empty string if
-	// the name is valid, or the reason it is not. A valid name starts with a
-	// letter, then contains only letters, digits and underscores, and is at
-	// most 64 characters. The plugin compiler uses the same rule.
+	// the name is valid, or the reason it is not. A valid name is
+	// "<AppId>.<PluginName>", where each part starts with a letter, then
+	// contains only letters and digits, and is at most 32 characters.
+	// The plugin compiler uses the same rule. The app IDs of the
+	// example and test plugins, guiv2examples and guiv2tests, are valid only
+	// in a Debug build, or after setAcceptExampleAndTestAppIds(true).
 	static QString checkPluginName(const QString &name);
 
+	// Lets a test load the example and test plugins in any build: a unit test
+	// program, or gui-v2 when it runs a UI test (--ui-test).
+	static void setAcceptExampleAndTestAppIds(bool accept);
+
 	// Reads plugin entries from a compiled-plugins JSON array. Skips an entry
-	// that cannot be used, including one whose name is not valid. Does not load
-	// the plugin resources.
+	// that cannot be used, including one whose name is not valid, and one that
+	// has a Branding integration together with another integration.
+	// Does not load the plugin resources.
 	static QVector<GuiPlugin> pluginsFromJson(const QString &json);
 
 	// Creates the Branding object at url, copies the properties that it set,
@@ -257,6 +265,7 @@ There are currently 6 supported types of integrations:
 		  built-in ones. The loader reads it once and destroys it.
 		  Only the first custom branding plugin in load order is enabled.
 		  A later plugin that has a custom branding integration is not enabled.
+		  A plugin that also has another integration is not enabled.
 
 ** TODO: actually support 4. **
 Types 1, 2, 3 (navigation page), 5 (quick access pane card) and 6 (custom branding) are supported.

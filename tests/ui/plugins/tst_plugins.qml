@@ -20,9 +20,10 @@ UiTestCase {
 		return Global.allPagesLoaded && !UiConfig.splashScreenVisible
 	}
 
+	// A navigation plugin named "guiv2tests.<name>", whose bar title defaults to <name>.
 	function probePlugin(name, fileName, title) {
 		return {
-			name: name,
+			name: "guiv2tests." + name,
 			version: "1.0",
 			resource: root.dummyResource,
 			integrations: [ {
