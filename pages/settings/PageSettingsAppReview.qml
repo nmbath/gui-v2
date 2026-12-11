@@ -1,0 +1,222 @@
+/*
+** Copyright (C) 2026 Victron Energy B.V.
+** See LICENSE.txt for license information.
+*/
+
+import QtQuick
+import Victron.VenusOS
+
+/*
+	The review of an app or partner pack file that this GUI is adding, or of an app file that it is
+	updating. The user adds or updates it from here. Leaving the page cancels the session.
+
+	The review's values come from the file, so they are shown as plain text.
+*/
+Page {
+	id: root
+
+	// PageSettingsApps uses this to find this page on the page stack.
+	readonly property bool isAppReviewPage: true
+	required property PageSettingsApps appsPage
+
+	readonly property AppManager appManager: appsPage.appManager
+	readonly property var review: appManager.sessionReview
+	readonly property bool isUpdate: appManager.isUpdate
+	readonly property string minVenusOs: review ? appManager.displayVersion(review.MinVenusOs) : ""
+	readonly property bool compatible: !review || appManager.isCompatible(review.MinVenusOs)
+	readonly property int components: review ? review.Components : 0
+	readonly property string appTitle: review ? review.AppName : ""
+	readonly property string version: review ? appManager.displayVersion(review.Version) : ""
+	readonly property string installedVersion: review ? appManager.displayVersion(review.installedVersion) : ""
+	readonly property string company: review ? review.Company : ""
+	readonly property string license: review ? review.license : ""
+
+	title: isUpdate ? CommonWords.update_app : CommonWords.add_app
+
+	tryPop: function(toPage) {
+		appsPage.leaveReview()
+		return true
+	}
+
+	GradientListView {
+		model: ListItemComponentModel {
+			ListItemComponent {
+				preferredVisible: !root.compatible
+
+				AppDetailItem {
+					text: root.isUpdate
+							? CommonWords.cannot_update_app
+							//% "Cannot add this app"
+							: qsTrId("pagesettingsappreview_cannot_add")
+					caption: CommonWords.requires_venus_os_version.arg(root.minVenusOs)
+				}
+			}
+
+			ListItemComponent {
+				preferredVisible: root.appTitle.length > 0
+
+				AppDetailItem {
+					objectName: "appTitle"
+					text: root.appTitle
+					caption: root.review ? root.review.Description : ""
+				}
+			}
+
+			ListItemComponent {
+				preferredVisible: !root.isUpdate && root.version.length > 0
+
+				AppDetailItem {
+					text: CommonWords.version
+					secondaryText: root.version
+				}
+			}
+
+			ListItemComponent {
+				preferredVisible: root.isUpdate && root.installedVersion.length > 0
+
+				AppDetailItem {
+					//% "Installed version"
+					text: qsTrId("pagesettingsappreview_installed_version")
+					secondaryText: root.installedVersion
+				}
+			}
+
+			ListItemComponent {
+				preferredVisible: root.isUpdate && root.version.length > 0
+
+				AppDetailItem {
+					//% "New version"
+					text: qsTrId("pagesettingsappreview_new_version")
+					secondaryText: root.version
+				}
+			}
+
+			ListItemComponent {
+				preferredVisible: root.minVenusOs.length > 0
+
+				AppDetailItem {
+					text: CommonWords.works_with
+					secondaryText: CommonWords.works_with_venus_os_version.arg(root.minVenusOs)
+				}
+			}
+
+			ListItemComponent {
+				preferredVisible: root.company.length > 0
+
+				AppDetailItem {
+					text: CommonWords.company
+					secondaryText: root.company
+					caption: root.appManager.isVictronCompany(root.company) ? ""
+							: CommonWords.company_not_victron_caption
+				}
+			}
+
+			ListItemComponent {
+				preferredVisible: !!root.review && root.review.appSize > 0
+
+				AppDetailItem {
+					//: The size of the app's file, not the storage that the app takes once it is added
+					//% "Size"
+					text: qsTrId("pagesettingsappreview_size")
+					secondaryText: root.review ? root.appManager.formatSize(root.review.appSize) : ""
+				}
+			}
+
+			ListItemComponent {
+				preferredVisible: root.components !== 0
+
+				SettingsListHeader {
+					//% "Components"
+					text: qsTrId("pagesettingsappreview_components")
+				}
+			}
+
+			ListItemComponent {
+				preferredVisible: (root.components & VenusOS.AppManager_Component_GuiV2) !== 0
+
+				AppDetailItem {
+					//% "Settings and pages"
+					text: qsTrId("pagesettingsappreview_components_gui")
+				}
+			}
+
+			ListItemComponent {
+				preferredVisible: (root.components & VenusOS.AppManager_Component_Branding) !== 0
+
+				AppDetailItem {
+					//% "Branding"
+					text: qsTrId("pagesettingsappreview_components_branding")
+				}
+			}
+
+			ListItemComponent {
+				preferredVisible: (root.components & VenusOS.AppManager_Component_Logo) !== 0
+
+				AppDetailItem {
+					//% "Installer logo and details"
+					text: qsTrId("pagesettingsappreview_components_logo")
+				}
+			}
+
+			ListItemComponent {
+				preferredVisible: (root.components & VenusOS.AppManager_Component_SshKey) !== 0
+
+				AppDetailItem {
+					//% "SSH keys"
+					text: qsTrId("pagesettingsappreview_components_ssh_keys")
+				}
+			}
+
+			ListItemComponent {
+				ListButton {
+					id: confirmButton
+
+					objectName: "confirmButton"
+					text: root.isUpdate
+							? CommonWords.update_app
+							//% "Add to this GX"
+							: qsTrId("pagesettingsappreview_add_to_gx")
+					secondaryText: root.isUpdate
+							? CommonWords.update
+							//% "Add"
+							: qsTrId("pagesettingsappreview_add")
+					// The review may come after the session's state has changed to Review.
+					interactive: !!root.review && root.compatible && root.appManager.canConfirm
+							&& root.appManager.sessionState === VenusOS.FileExchange_State_Review
+					onClicked: root.appManager.confirm()
+
+					contentItem: ListButtonCaptionContent {
+						listItem: confirmButton
+						caption: root.appManager.notEnoughStorage && !!root.review && root.compatible
+								? root.appManager.errorText(VenusOS.AppManager_Error_NoSpace)
+								: root.isUpdate
+									//% "Its settings are kept."
+									? qsTrId("pagesettingsappreview_settings_kept")
+									: ""
+					}
+				}
+			}
+
+			ListItemComponent {
+				preferredVisible: root.license.length > 0
+
+				SettingsListHeader {
+					//% "License"
+					text: qsTrId("pagesettingsappreview_license")
+				}
+			}
+
+			ListItemComponent {
+				preferredVisible: root.license.length > 0
+
+				PrimaryListLabel {
+					objectName: "license"
+					text: root.license
+					textFormat: Text.PlainText
+					font.pixelSize: Theme.font_size_caption
+					color: Theme.color_font_secondary
+				}
+			}
+		}
+	}
+}

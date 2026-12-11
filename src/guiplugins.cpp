@@ -892,7 +892,7 @@ QVector<GuiPluginIntegration> GuiPluginLoader::parseIntegrations(const QJsonObje
 
 		// each entry in the integrations array looks like one of the following:
 		// {
-		//     type: 1, // new settings page under Settings/Integrations/UI Plugins
+		//     type: 1, // plugin settings page, opened from Settings/Integrations
 		//     url: "qrc:/AppName/SettingsPage.qml"
 		// },
 		// {

@@ -314,7 +314,57 @@ Page {
 			}
 
 			ListItemComponent {
-				preferredVisible: GuiPluginLoader.plugins.length > 0
+				id: appsSection
+
+				dataItem: VeQuickItem { uid: BackendConnection.serviceUidForType("appmanager") + "/Mode" }
+				preferredVisible: dataItem.valid
+
+				SettingsColumn {
+					width: parent ? parent.width : 0
+
+					SettingsListHeader {
+						id: appsHeader
+
+						//% "Apps"
+						text: qsTrId("pagesettingsintegrations_apps")
+					}
+
+					ListNavigation {
+						//% "Manage apps"
+						text: qsTrId("pagesettingsintegrations_manage_apps")
+						//: %1 = the number of apps that are enabled
+						//% "%1 enabled"
+						secondaryText: qsTrId("pagesettingsintegrations_apps_enabled")
+								.arg(Services.appManager ? Services.appManager.enabledAppCount : 0)
+						onClicked: Global.pageManager.pushPage("/pages/settings/PageSettingsApps.qml", {"title": appsHeader.text})
+					}
+				}
+			}
+
+			ListItemComponent {
+				id: pluginsSection
+
+				// While the Apps section is shown, an app's plugins are reached from the app's page
+				// there. The plugins whose app venus-app-manager does not list, such as those of a
+				// partner pack, have no such page, so they are listed here.
+				function lists(pluginName) {
+					if (!appsSection.preferredVisible) {
+						return true
+					}
+					const appId = pluginName.split(".")[0]
+					const listedAppIds = Services.appManager ? Services.appManager.appIds : []
+					return listedAppIds.indexOf(appId) < 0
+				}
+
+				preferredVisible: {
+					const plugins = GuiPluginLoader.plugins
+					for (let i = 0; i < plugins.length; ++i) {
+						if (lists(plugins[i].name)) {
+							return true
+						}
+					}
+					return false
+				}
 
 				SettingsColumn {
 					width: parent ? parent.width : 0
@@ -332,6 +382,7 @@ Page {
 						delegate: ListNavigation {
 							id: switchNavigationItem
 
+							required property string name
 							required property string pluginTitle
 							required property color color
 							required property var integrations
@@ -363,6 +414,7 @@ Page {
 								: ""
 							indicatorColor: switchNavigationItem.color
 							interactive: switchNavigationItem.pluginSettingsPageIntegration !== null
+							preferredVisible: pluginsSection.lists(switchNavigationItem.name)
 
 							onClicked: {
 								const url = switchNavigationItem.pluginSettingsPageIntegration?.url ?? ""
