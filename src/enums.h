@@ -1183,7 +1183,7 @@ public:
 	};
 	Q_ENUM(WeatherCondition)
 
-	// com.victronenergy.appmanager /Mode
+	// com.victronenergy.extensionmanager /Mode
 	enum AppManager_Mode {
 		AppManager_Mode_Normal = 1,
 		AppManager_Mode_SafeMode = 2, // apps can only be removed
@@ -1191,7 +1191,7 @@ public:
 	};
 	Q_ENUM(AppManager_Mode)
 
-	// The bits of com.victronenergy.appmanager /GxApps/<AppId>/Components and
+	// The bits of com.victronenergy.extensionmanager /GxApps/<AppId>/Components and
 	// /GxPartnerPack/<AppId>/Components
 	enum AppManager_Component {
 		AppManager_Component_GuiV2 = 1,
@@ -1201,7 +1201,7 @@ public:
 	};
 	Q_ENUM(AppManager_Component)
 
-	// com.victronenergy.appmanager /FileExchange/Session/State
+	// com.victronenergy.extensionmanager /FileExchange/Session/State
 	enum FileExchange_State {
 		FileExchange_State_Idle = 0,
 		FileExchange_State_Preparing = 1,
@@ -1216,14 +1216,14 @@ public:
 	};
 	Q_ENUM(FileExchange_State)
 
-	// com.victronenergy.appmanager /FileExchange/Actions/<key>/UnavailableReason
+	// com.victronenergy.extensionmanager /FileExchange/Actions/<key>/UnavailableReason
 	enum FileExchange_UnavailableReason {
 		FileExchange_UnavailableReason_None = 0,
 		FileExchange_UnavailableReason_BackendUnavailable = 2 // no storage for apps
 	};
 	Q_ENUM(FileExchange_UnavailableReason)
 
-	// The error codes of venus-app-manager, in /FileExchange/Session/ErrorCode and in the
+	// The error codes of venus-extension-manager, in /FileExchange/Session/ErrorCode and in the
 	// replies to file exchange requests.
 	enum AppManager_Error {
 		AppManager_Error_None = 0,

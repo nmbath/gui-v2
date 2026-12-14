@@ -47,9 +47,9 @@ EM_JS(void, appFileUploaderChooseFile, (int id, const char *accept), {
 	input.click();
 });
 
-// Sends the file in two requests, as venus-app-manager expects: the admit request asks to send a
+// Sends the file in two requests, as venus-extension-manager expects: the admit request asks to send a
 // file of this size and name, and its reply gives the address to send the file to. The file is
-// sent with its name again, as venus-app-manager accepts only a file with the name and size that
+// sent with its name again, as venus-extension-manager accepts only a file with the name and size that
 // were admitted. The result of an upload that appFileUploaderClear() stopped is not reported, so
 // that it does not affect a file that is chosen after it.
 EM_JS(void, appFileUploaderUpload, (int id, const char *capabilityRef), {

@@ -7,7 +7,7 @@ import QtQuick
 import Victron.VenusOS
 
 /*
-	Acts as venus-app-manager: answers the file exchange requests that add an app or a partner
+	Acts as venus-extension-manager: answers the file exchange requests that add an app or a partner
 	pack, or update an app, and removes, turns on and turns off the installed apps and partner pack.
 
 	A session waits a few seconds, as if for a file from a phone, then receives the next file in
@@ -17,7 +17,7 @@ import Victron.VenusOS
 Item {
 	id: root
 
-	readonly property string serviceUid: BackendConnection.serviceUidForType("appmanager")
+	readonly property string serviceUid: BackendConnection.serviceUidForType("extensionmanager")
 
 	readonly property var newFiles: [
 		{

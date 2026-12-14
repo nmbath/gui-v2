@@ -316,7 +316,7 @@ Page {
 			ListItemComponent {
 				id: appsSection
 
-				dataItem: VeQuickItem { uid: BackendConnection.serviceUidForType("appmanager") + "/Mode" }
+				dataItem: VeQuickItem { uid: BackendConnection.serviceUidForType("extensionmanager") + "/Mode" }
 				preferredVisible: dataItem.valid
 
 				SettingsColumn {
@@ -345,7 +345,7 @@ Page {
 				id: pluginsSection
 
 				// While the Apps section is shown, an app's plugins are reached from the app's page
-				// there. The plugins whose app venus-app-manager does not list, such as those of a
+				// there. The plugins whose app venus-extension-manager does not list, such as those of a
 				// partner pack, have no such page, so they are listed here.
 				function lists(pluginName) {
 					if (!appsSection.preferredVisible) {

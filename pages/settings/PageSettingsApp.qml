@@ -330,7 +330,7 @@ Page {
 
 					contentItem: ListButtonCaptionContent {
 						listItem: removeButton
-						// When venus-app-manager is not running, or apps cannot be removed on this GX,
+						// When venus-extension-manager is not running, or apps cannot be removed on this GX,
 						// the text for an update says so.
 						caption: removeButton.interactive ? ""
 								: removeButton.removable ? root.appsPage.sessionText()

@@ -7,14 +7,14 @@ import QtQuick
 import QtTest
 import Victron.VenusOS
 
-// Tests AppManager: the values that it reads from venus-app-manager, and the requests that it
+// Tests AppManager: the values that it reads from venus-extension-manager, and the requests that it
 // writes. Also tests when the review page lets the user confirm. The tests set the values on the
-// mock backend, at the paths that venus-app-manager publishes. AppManagerImpl, the mock
-// venus-app-manager, replies to the requests.
+// mock backend, at the paths that venus-extension-manager publishes. AppManagerImpl, the mock
+// venus-extension-manager, replies to the requests.
 TestCase {
 	id: root
 
-	readonly property string serviceUid: BackendConnection.serviceUidForType("appmanager")
+	readonly property string serviceUid: BackendConnection.serviceUidForType("extensionmanager")
 	property AppManager appManager
 	property var addedApps: []
 	property var addedPartnerPacks: []
@@ -470,7 +470,7 @@ TestCase {
 		setAppManagerValue("/FileExchange/Session/State", VenusOS.FileExchange_State_Review)
 		compare(appManager.sessionReview.AppName, "Acme Boats")
 
-		// The review is kept while the session lasts, after venus-app-manager clears it.
+		// The review is kept while the session lasts, after venus-extension-manager clears it.
 		setAppManagerValue("/FileExchange/Session/State", VenusOS.FileExchange_State_Processing)
 		setAppManagerValue("/FileExchange/Session/Review", "")
 		compare(appManager.review, null)
@@ -492,7 +492,7 @@ TestCase {
 		tryCompare(appManager, "requestPending", false)
 		compare(appManager.canStartInstall, true)
 
-		// The user tries again, and venus-app-manager refuses the new request.
+		// The user tries again, and venus-extension-manager refuses the new request.
 		setAppManagerValue("/Mode", VenusOS.AppManager_Mode_SafeMode)
 		appManager.startInstall()
 		tryCompare(refusedSpy, "count", 1)
@@ -585,7 +585,7 @@ TestCase {
 		compare(refusedSpy.count, 0)
 	}
 
-	// The unused session is still there after the dismiss, as if venus-app-manager had refused it, or
+	// The unused session is still there after the dismiss, as if venus-extension-manager had refused it, or
 	// the request had been lost.
 	function test_unusedSessionDismissRetried() {
 		function publishEndedSession(sessionId) {
@@ -716,7 +716,7 @@ TestCase {
 		}
 	}
 
-	// venus-app-manager refuses to remove an app while a session is active.
+	// venus-extension-manager refuses to remove an app while a session is active.
 	function test_removeDuringSession() {
 		addApp("RemoveApp", "Remove App")
 		setAppManagerValue("/GxApps/RemoveApp/Remove", 0)
@@ -767,7 +767,7 @@ TestCase {
 		}
 	}
 
-	// Apps can be removed in safe mode, but not while venus-app-manager is locked or not running.
+	// Apps can be removed in safe mode, but not while venus-extension-manager is locked or not running.
 	function test_removeNeedsAppManager() {
 		addApp("RemoveApp", "Remove App")
 		setAppManagerValue("/GxApps/RemoveApp/Remove", 0)
@@ -786,7 +786,7 @@ TestCase {
 			compare(removeButton.interactive, true)
 			compare(dialog.canAccept, true)
 
-			// venus-app-manager is locked, or stops, while the dialog is open.
+			// venus-extension-manager is locked, or stops, while the dialog is open.
 			const modes = [
 				{ "mode": VenusOS.AppManager_Mode_Locked, "caption": qsTrId("pagesettingsapps_locked") },
 				{ "mode": undefined, "caption": qsTrId("pagesettingsapps_not_running") }
@@ -912,7 +912,7 @@ TestCase {
 		verify(toastTexts().indexOf(text) >= 0, "toasts: " + JSON.stringify(toastTexts()))
 	}
 
-	// The session is still there after the dismiss, as if venus-app-manager had refused it, or the
+	// The session is still there after the dismiss, as if venus-extension-manager had refused it, or the
 	// request had been lost.
 	function test_dismissRetried() {
 		Global.allPagesLoaded = true

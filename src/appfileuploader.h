@@ -15,7 +15,7 @@ namespace Victron {
 namespace VenusOS {
 
 /*
-	Sends an app or partner pack file from the browser to venus-app-manager, when gui-v2 runs in a
+	Sends an app or partner pack file from the browser to venus-extension-manager, when gui-v2 runs in a
 	browser (WebAssembly).
 
 	The browser sends the file to the site that gui-v2 was loaded from, so this works only when

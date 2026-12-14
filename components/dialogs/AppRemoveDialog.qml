@@ -8,7 +8,7 @@ import QtQuick.Controls.impl as CP
 import Victron.VenusOS
 
 /*
-	Asks whether to remove an app. Remove asks venus-app-manager to remove it. Once the app is no
+	Asks whether to remove an app. Remove asks venus-extension-manager to remove it. Once the app is no
 	longer listed, a toast says that it was removed.
 */
 ModalDialog {
@@ -26,7 +26,7 @@ ModalDialog {
 	dialogDoneOptions: VenusOS.ModalDialog_DoneOptions_OkAndCancel
 	acceptText: CommonWords.remove
 	// The access level may be lowered while the dialog is open, such as on another display. Apps
-	// may also stop being removable, such as when venus-app-manager stops or another GUI starts a
+	// may also stop being removable, such as when venus-extension-manager stops or another GUI starts a
 	// session.
 	canAccept: Services.settings.canAccess(VenusOS.User_AccessType_Installer)
 			&& root.appManager.canRemoveApp

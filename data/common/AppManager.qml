@@ -7,7 +7,7 @@ import QtQuick
 import Victron.VenusOS
 
 /*
-	The apps and the partner pack that venus-app-manager has installed, and its file exchange
+	The apps and the partner pack that venus-extension-manager has installed, and its file exchange
 	session, which adds an app or a partner pack, or updates an app.
 
 	There is at most one session, and every GUI (the GX display, and each remote console) sees it,
@@ -19,9 +19,9 @@ import Victron.VenusOS
 QtObject {
 	id: root
 
-	readonly property string serviceUid: BackendConnection.serviceUidForType("appmanager")
+	readonly property string serviceUid: BackendConnection.serviceUidForType("extensionmanager")
 
-	// One of VenusOS.AppManager_Mode_*, or 0 when venus-app-manager is not running.
+	// One of VenusOS.AppManager_Mode_*, or 0 when venus-extension-manager is not running.
 	readonly property int mode: _mode.valid ? _mode.value : 0
 	readonly property bool running: mode !== 0
 
@@ -93,12 +93,12 @@ QtObject {
 
 	readonly property bool installAvailable: _installAvailable.value === 1
 	readonly property int installUnavailableReason: _installUnavailableReason.value ?? 0
-	// The size in bytes of the largest file that can be added, or 0 if venus-app-manager has not
+	// The size in bytes of the largest file that can be added, or 0 if venus-extension-manager has not
 	// published it.
 	readonly property real installMaxTransferSize: _installMaxTransferSize.value ?? 0
 	readonly property bool updateAvailable: _updateAvailable.value === 1
 	readonly property int updateUnavailableReason: _updateUnavailableReason.value ?? 0
-	// The size in bytes of the largest file that can update an app, or 0 if venus-app-manager has
+	// The size in bytes of the largest file that can update an app, or 0 if venus-extension-manager has
 	// not published it.
 	readonly property real updateMaxTransferSize: _updateMaxTransferSize.value ?? 0
 
@@ -109,7 +109,7 @@ QtObject {
 	// The id of the last session that this GUI started.
 	property string ownSessionId
 	readonly property bool isOwnSession: sessionId.length > 0 && sessionId === ownSessionId
-	// True while this GUI's own session is starting: until venus-app-manager has replied, and has
+	// True while this GUI's own session is starting: until venus-extension-manager has replied, and has
 	// published the session as an active app session. If the session has not been published 10
 	// seconds after the reply, it is no longer waited for.
 	readonly property bool ownSessionStarting: requestPending || _awaitingOwnSession
@@ -129,7 +129,7 @@ QtObject {
 			&& installAvailable && !sessionActive && !ownSessionStarting
 	readonly property bool canStartUpdate: mode === VenusOS.AppManager_Mode_Normal
 			&& updateAvailable && !sessionActive && !ownSessionStarting
-	// Apps can also be removed in safe mode, but not during a session, as venus-app-manager refuses
+	// Apps can also be removed in safe mode, but not during a session, as venus-extension-manager refuses
 	// to remove an app then. This GUI's own session counts from when it is requested.
 	readonly property bool canRemoveApp: running && mode !== VenusOS.AppManager_Mode_Locked
 			&& !sessionActive && !ownSessionStarting
@@ -159,7 +159,7 @@ QtObject {
 		return ""
 	}
 
-	// Emitted when venus-app-manager refuses a request that this GUI wrote.
+	// Emitted when venus-extension-manager refuses a request that this GUI wrote.
 	signal requestRefused(int errorCode, string error)
 	// Emitted when this GUI's own session has added the app whose AppId is appId, once the app is
 	// listed. A partner pack is not listed, so this is not emitted for one.
@@ -413,7 +413,7 @@ QtObject {
 		} else if (!uploader.uploading && !ownSessionStarting && _requestIds.length === 0) {
 			// The file is kept while this GUI's own session starts, as the session may look idle
 			// until its id, action and state have all been published. It is also kept while a start
-			// request has no reply, as venus-app-manager may still have started a session for it.
+			// request has no reply, as venus-extension-manager may still have started a session for it.
 			uploader.clear()
 		}
 	}
@@ -445,7 +445,7 @@ QtObject {
 			return
 		}
 		_unusedSessionId = id
-		// venus-app-manager may have ended the session already, such as when it was not kept alive.
+		// venus-extension-manager may have ended the session already, such as when it was not kept alive.
 		if (sessionId === id && sessionEnded) {
 			_dismissUnusedSession()
 			return
@@ -504,7 +504,7 @@ QtObject {
 		Qt.callLater(root._dismissUnusedSession)
 	}
 
-	// Keeps the review, as venus-app-manager may clear it after the review step.
+	// Keeps the review, as venus-extension-manager may clear it after the review step.
 	function _saveReview() {
 		if (sessionState === VenusOS.FileExchange_State_Review && review && sessionId.length > 0) {
 			_savedReview = review
@@ -566,7 +566,7 @@ QtObject {
 
 	// Moves the apps that the user removed, and that are no longer listed, to the toasts to show.
 	function _checkRemovedApps() {
-		// When venus-app-manager stops, its apps are no longer listed, but they were not removed.
+		// When venus-extension-manager stops, its apps are no longer listed, but they were not removed.
 		if (!running) {
 			return
 		}
@@ -760,7 +760,7 @@ QtObject {
 	property string _savedReviewId
 	// The session whose end this GUI has handled.
 	property string _handledSessionId
-	// The last session that this GUI asked venus-app-manager to dismiss.
+	// The last session that this GUI asked venus-extension-manager to dismiss.
 	property string _dismissedSessionId
 	// The session whose file is no longer chosen, until this GUI dismisses it.
 	property string _unusedSessionId
@@ -781,7 +781,7 @@ QtObject {
 	property int _enabledAppCount
 	property var _appIds: []
 	property int _keepAliveCount
-	// venus-app-manager cancels this GUI's own session if it is not kept alive while it waits
+	// venus-extension-manager cancels this GUI's own session if it is not kept alive while it waits
 	// for the file, or while the file is checked or reviewed. While the file is received, the
 	// file keeps the session alive.
 	readonly property bool _keepingAlive: isOwnSession
@@ -796,7 +796,7 @@ QtObject {
 		onTriggered: root._requestPending = false
 	}
 
-	// Without this, a session that venus-app-manager never publishes would stop this GUI from
+	// Without this, a session that venus-extension-manager never publishes would stop this GUI from
 	// starting another session.
 	readonly property Timer _ownSessionTimeout: Timer {
 		interval: 10000
@@ -806,7 +806,7 @@ QtObject {
 			}
 			root._awaitingOwnSession = false
 			// In a browser, the chosen file is then dropped (see _followUpload()), so a session that
-			// venus-app-manager publishes later would wait for a file that is never sent.
+			// venus-extension-manager publishes later would wait for a file that is never sent.
 			if (root.uploader.supported) {
 				const id = root.ownSessionId
 				root.ownSessionId = ""
@@ -815,7 +815,7 @@ QtObject {
 		}
 	}
 
-	// The session stays until it is dismissed, so the dismiss is sent again if venus-app-manager
+	// The session stays until it is dismissed, so the dismiss is sent again if venus-extension-manager
 	// refused it, or if the request was lost, such as when the connection dropped.
 	readonly property Timer _dismissRetryTimer: Timer {
 		interval: 10000

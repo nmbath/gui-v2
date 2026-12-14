@@ -1,5 +1,5 @@
 {
-    "com.victronenergy.appmanager": {
+    "com.victronenergy.extensionmanager": {
         "/Mode": 1,
         "/GxApps/AcmeBoats/AppName": "Acme Boats",
         "/GxApps/AcmeBoats/Version": "2.1.0",

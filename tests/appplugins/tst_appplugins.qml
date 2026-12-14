@@ -8,13 +8,13 @@ import QtTest
 import Victron.VenusOS
 
 // Tests which plugins the UI plugins section of Settings -> Integrations lists, depending on the
-// apps that venus-app-manager lists, and that the plugins of an app share a color. The test adds
+// apps that venus-extension-manager lists, and that the plugins of an app share a color. The test adds
 // two plugins of the acmeapp app to the plugins that tests/plugins compiles, and sets the app
-// values on the mock backend, at the paths that venus-app-manager publishes.
+// values on the mock backend, at the paths that venus-extension-manager publishes.
 TestCase {
 	id: root
 
-	readonly property string serviceUid: BackendConnection.serviceUidForType("appmanager")
+	readonly property string serviceUid: BackendConnection.serviceUidForType("extensionmanager")
 	readonly property string acmeAppUid: serviceUid + "/GxApps/acmeapp"
 	readonly property string testsAppUid: serviceUid + "/GxApps/guiv2tests"
 	readonly property string acmePluginName: "acmeapp.Settings"

@@ -7,7 +7,7 @@ import QtQuick
 import Victron.VenusOS
 
 /*
-	The apps that venus-app-manager has installed, and a button that adds an app or a partner pack.
+	The apps that venus-extension-manager has installed, and a button that adds an app or a partner pack.
 	A partner pack is not listed.
 
 	While this page, an app's page (PageSettingsApp) or the review page (PageSettingsAppReview) is
