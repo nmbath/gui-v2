@@ -304,6 +304,12 @@ Item {
 							root.setSystemValue(properties[propertyName], battery[propertyName].value)
 						}
 					}
+
+					// If this is the starter battery, update /Dc/Starter/Voltage as well.
+					const starterService = root.settingsValue("/Settings/SystemSetup/StarterBatteryService") || `${activeBatteryService.value}/1`
+					if (starterService === portableIdWithInstance()) {
+						root.setSystemValue("/Dc/Starter/Voltage", battery.voltage.value)
+					}
 				}
 			}
 

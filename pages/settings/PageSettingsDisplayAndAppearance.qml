@@ -152,6 +152,41 @@ Page {
 			}
 
 			ListItemComponent {
+				dataItem: VeQuickItem { uid: Services.settings.serviceUid + "/Settings/SystemSetup/StarterBatteryService" }
+				preferredVisible: dataItem.valid
+
+				ListRadioButtonGroup {
+					//% "Starter battery"
+					text: qsTrId("settings_display_starter_battery")
+					dataItem: listItemComponent.dataItem
+					writeAccessLevel: VenusOS.User_AccessType_User
+					defaultSecondaryText: qsTrId("settings_briefview_battery_not_connected")
+					optionModel: {
+						let options = []
+						const batteries = JSON.parse(availableBatteries.value || "{}")
+						for (const id in batteries) {
+							const battery = batteries[id]
+							const name = battery.channel === null ? battery.name
+								: battery.type === "battery" ? qsTrId("settings_batteries_battery_auxiliary_measurement").arg(battery.name)
+								: qsTrId("settings_batteries_battery_output").arg(battery.name).arg(battery.channel + 1)
+							options.push({ display: name, value: id })
+						}
+						options.sort((a, b) => a.display.localeCompare(b.display))
+						return [
+							{ display: CommonWords.none_option, value: "nostarter" },
+							//% "Main battery auxiliary input"
+							{ display: qsTrId("settings_display_starter_battery_main_auxiliary"), value: "" },
+						].concat(options)
+					}
+
+					VeQuickItem {
+						id: availableBatteries
+						uid: Services.system.serviceUid + "/AvailableBatteries"
+					}
+				}
+			}
+
+			ListItemComponent {
 				ListNavigation {
 					//% "Boat page"
 					text: qsTrId("pagesettingsgeneral_boat_page")

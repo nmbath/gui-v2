@@ -35,20 +35,8 @@ OverviewWidget {
 	}
 
 	VeQuickItem {
-		id: activeBatteryService
-		uid: Services.system.serviceUid + "/ActiveBatteryService"
-	}
-
-	VeQuickItem {
 		id: starterBatteryVoltage
-		uid: {
-			if (!activeBatteryService.valid || AllDevicesModel.count === 0) {
-				return ""
-			}
-			const info = BackendConnection.portableIdInfo(activeBatteryService.value)
-			const device = AllDevicesModel.findDeviceWithTypeAndInstance(info.type, parseInt(info.instance))
-			return device ? device.serviceUid + "/Dc/1/Voltage" : ""
-		}
+		uid: Services.system.serviceUid + "/Dc/Starter/Voltage"
 	}
 
 	VeQuickItem {
