@@ -2,7 +2,7 @@
 
 A GUI plugin adds pages to gui-v2, without changing gui-v2. A plugin can add a:
 
-- **plugin settings page**, opened from Settings -> Integrations -> UI Plugins
+- **plugin settings page**, opened from the page of the plugin's app, under Settings -> Integrations -> Manage apps
 - **device sub-page**, opened from the page of a device in the Devices list
 - **navigation page**, added to the main navigation bar at a named location
 - **card in the Controls or Switches pane**, shown after gui-v2's own cards
@@ -63,27 +63,13 @@ gui-v2 loads the examples only in a Debug build, or when it runs a UI test (`--u
    ```
 4. The compiler packs every `.qml` file in the directory, so subpages need no option of their own. It writes `MyApp.PluginName.json`.
 5. To try it on a GX device, pack it into an app and add it, as described in venus-extension-manager's [Building a GX app file](https://github.com/victronenergy/venus-extension-manager/blob/master/tools/README.md): build `MyApp.gx-app` with `gx-app-build`, copy it to the GX device and run `vam add MyApp.gx-app`. An app is added turned off. Turn it on in the GUI, as described in [App management](https://github.com/victronenergy/venus-extension-manager/blob/master/docs/app-management.md), or run `vam enable MyApp`. To remove it, see [App management](https://github.com/victronenergy/venus-extension-manager/blob/master/docs/app-management.md), or run `vam remove MyApp`. On a GX device, gui-v2 loads only the plugins of the apps that venus-extension-manager has turned on, the plugins listed in the app's `/GxApps/<AppId>/GuiV2Plugins`. On a desktop build of gui-v2, copy `MyApp.PluginName.json` into the `plugins` directory next to the `venus-gui-v2` executable.
-6. To ship the plugin, pack it into a `.gxa` file. See [Packing an app](#packing-an-app).
+6. To ship the plugin, pack it into an app. See [Shipping an app](#shipping-an-app).
 
-## Packing an app
+## Shipping an app
 
-A `.gxa` file is an app for a GX device. It holds one or more compiled plugins, and none of them may have a Branding integration. A custom branding plugin is packed into a `.gxb` file instead: see [Custom branding plugins](branding-plugins.md#packing-a-branding-package). Compile the plugins first, then pack them with `tools/gui-v2-gxa-builder.py`, which needs only Python 3:
+venus-extension-manager installs apps from `.gx-app` files. gui-v2 does not provide a tool to make one: venus-extension-manager provides the packaging tools.
 
-```
-python3 <gui-v2>/tools/gui-v2-gxa-builder.py \
-    --appid MyApp \
-    --appname "My App" \
-    --version 1.0 \
-    --ui-plugin MyApp.PluginName/MyApp.PluginName.json \
-    --license LICENSE
-```
-
-`--appid` is the app ID that each plugin's name starts with (see step 1 of the [quick start](#quick-start)), and `--appname` is the app's name as it is shown to the user. Give `--ui-plugin` once for each plugin. `--license` is the license file, which must not be empty. `--version` and `--min-venus-os` are each two or more numbers separated by dots. Each may start with `v`, and may end with `~` and a build: letters, if any, then a number. For example, `1.0`, `3.81.46`, `v3.81`, `v3.81~46` and `v3.81~beta4` are versions. You may leave out `--description`, `--min-venus-os`, and the details of the app's maker: `--company`, `--company-address`, `--contact`, `--email`, `--website` and `--phone`. venus-extension-manager refuses an app with an `--appname`, `--company` or `--contact` longer than 64 characters, an `--email` longer than 254, a `--description` or `--website` longer than 256, or a `--description` of more than one line, and the builder refuses these too. The builder checks that each file is a compiled plugin, named after the plugin in it, that each plugin's name starts with the app ID and a dot, that no plugin is given twice, that each integration has a url, a type that gui-v2 loads and the other fields that its type needs, and that no plugin has a Branding integration. It writes `MyApp.gxa`, or the file given with `--output`. A file given with `--output` must end in `.gxa`. If its name has no extension, the builder adds `.gxa`. The `.gxa` file is a zip file that holds, in this order:
-
-- `gxapp.json`: the app's details: `AppName`, `AppId`, `Version`, `SchemaVersion` (`1.0`), `MinVenusOs` from `--min-venus-os`, `CompanyAddress` from `--company-address`, and `Description`, `Company`, `Contact`, `Email`, `Website` and `Phone` from the options of the same names. An optional detail that is not given is left out. `Components` holds `Gui`, the list of the plugins' names.
-- `LICENSE`: the license.
-- `MyApp.zip`: each plugin, unchanged, as `gui-v2/<plugin name>.json`, for example `gui-v2/MyApp.PluginName.json`.
-- `SHA256SUMS`: the SHA-256 of `gxapp.json`, `LICENSE` and `MyApp.zip`.
+To install an app, add its `.gx-app` file under Settings -> Integrations -> Manage apps. An app is turned off when it is added. gui-v2 loads the app's plugins only while venus-extension-manager has the app in use, which it does while the app is turned on, except in safe mode. Turning the app on or off loads or unloads its plugins, and that reloads gui-v2's UI. gui-v2 does not load a plugin whose app venus-extension-manager does not have in use, apart from gui-v2's own examples and tests.
 
 ## Rules for plugin pages
 
@@ -545,7 +531,7 @@ PluginCard {
 - `acceptText`: the text of the button that confirms. The default is "OK".
 - `rejectText`: the text of the button that cancels. The default is "Cancel". In portrait layout, the dialog has no such button. It has a close button at the top instead.
 
-`accepted()` is emitted when the user confirms, and `rejected()` when the user cancels. The dialog can also close without either signal: when the user drags it away in portrait layout, when the page changes, when the screen blanks, or when the screen changes between portrait and landscape. So make the change in `onAccepted`, and change nothing before then. If the `PluginConfirmationDialog` is destroyed while the dialog is shown, for example with its page, the dialog closes.
+`accepted()` is emitted when the user confirms, and `rejected()` when the user cancels, including when the user drags the dialog away in portrait layout. The dialog can also close without either signal: when the page changes, when the screen blanks, or when the screen changes between portrait and landscape. So make the change in `onAccepted`, and change nothing before then. If the `PluginConfirmationDialog` is destroyed while the dialog is shown, for example with its page, the dialog closes.
 
 For example, a switch that asks before it turns the pump off, and turns it on without asking:
 

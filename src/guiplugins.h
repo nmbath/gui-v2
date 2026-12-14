@@ -249,8 +249,12 @@ which is identified by the pluginName property.
 
 There are currently 6 supported types of integrations:
 	1) a plugin settings page
-		- causes the plugin entry in Settings/Integrations/UI Plugins
-		  to become a drill-down to the custom settings page.
+		- adds an "App settings" entry, which opens the custom
+		  settings page, to the page of the plugin's app in
+		  Settings/Integrations/Manage apps. If venus-app-manager
+		  does not list the plugin's app, causes the plugin entry
+		  in Settings/Integrations/UI Plugins to become a
+		  drill-down to the custom settings page instead.
 	2) a device list settings page
 		- causes a new navigation list item to be injected into
 		  the device list settings page associated with any

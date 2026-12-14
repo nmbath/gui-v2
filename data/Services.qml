@@ -18,6 +18,7 @@ Item {
 	// Services.ready=true. However, code loaded elsewhere (e.g. Main.qml, Global.qml) must check
 	// ready before accessing these objects.
 	readonly property AcInputs acInputs: acInputsLoader.item
+	readonly property AppManager appManager: appManagerLoader.item
 	readonly property DcInputs dcInputs: dcInputsLoader.item
 	readonly property EnvironmentInputs environment: environmentLoader.item
 	readonly property EvChargers evChargers: evchargerLoader.item
@@ -46,6 +47,7 @@ Item {
 	readonly property bool _servicesLoaded: settingsLoader.status === Loader.Ready
 			&& systemLoader.status === Loader.Ready
 			&& acInputsLoader.status === Loader.Ready
+			&& appManagerLoader.status === Loader.Ready
 			&& dcInputsLoader.status === Loader.Ready
 			&& environmentLoader.status === Loader.Ready
 			&& evchargerLoader.status === Loader.Ready
@@ -101,6 +103,16 @@ Item {
 			settingsServiceUid: settingsLoader.item.serviceUid
 		}
 		onStatusChanged: root._checkLoaderStatus(status, "acInputs")
+	}
+	Loader {
+		id: appManagerLoader
+		// AppManager reads values of the settings and platform services.
+		active: BackendConnection.readyLatched
+				&& settingsLoader.status === Loader.Ready
+				&& platformLoader.status === Loader.Ready
+		asynchronous: true
+		sourceComponent: AppManager {}
+		onStatusChanged: root._checkLoaderStatus(status, "appManager")
 	}
 	Loader {
 		id: dcInputsLoader

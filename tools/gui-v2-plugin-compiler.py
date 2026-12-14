@@ -836,7 +836,7 @@ def resolved_plugin_name(app_id, name):
     return app_id + '.' + name, None
 
 
-# The most characters in a plugin title, as for an app name in a .gxa file.
+# The most characters in a plugin title, the name that users see.
 PLUGIN_TITLE_MAX_LENGTH = 64
 
 

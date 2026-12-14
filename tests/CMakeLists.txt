@@ -17,6 +17,7 @@ add_subdirectory(aggregatedevicemodel)
 add_subdirectory(aggregatetankmodel)
 add_subdirectory(alldevicesmodel)
 add_subdirectory(allservicesmodel)
+add_subdirectory(appmanager)
 add_subdirectory(backendconnection)
 add_subdirectory(basetankdevice)
 add_subdirectory(basetankdevicemodel)
@@ -73,11 +74,12 @@ find_package(Python3 COMPONENTS Interpreter)
 if (Python3_Interpreter_FOUND)
     set(TEST_PLUGINS_DIR "${CMAKE_BINARY_DIR}/test-plugins")
     add_subdirectory(plugins)
+    add_subdirectory(appplugins)
     add_subdirectory(quickaccesspanecards)
 endif()
 
 # Tests for the Python tools: the Victron.GuiPlugins API record, the plugin
-# compiler, the .gxa and .gxb builders, the Branding property list, the module dependency rules,
+# compiler, the brand plugin builder, the Branding property list, the module dependency rules,
 # and the theme pruner.
 if (Python3_Interpreter_FOUND)
     # -B: do not write __pycache__ directories into the source tree.
@@ -85,10 +87,8 @@ if (Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE} -B -m unittest discover -s ${CMAKE_CURRENT_SOURCE_DIR}/guipluginsapi -p "test_*.py")
     add_test(NAME tst_plugincompiler
         COMMAND ${Python3_EXECUTABLE} -B -m unittest discover -s ${CMAKE_CURRENT_SOURCE_DIR}/plugincompiler -p "test_*.py")
-    add_test(NAME tst_gxabuilder
-        COMMAND ${Python3_EXECUTABLE} -B -m unittest discover -s ${CMAKE_CURRENT_SOURCE_DIR}/gxabuilder -p "test_*.py")
-    add_test(NAME tst_gxbbuilder
-        COMMAND ${Python3_EXECUTABLE} -B -m unittest discover -s ${CMAKE_CURRENT_SOURCE_DIR}/gxbbuilder -p "test_*.py")
+    add_test(NAME tst_brandpluginbuilder
+        COMMAND ${Python3_EXECUTABLE} -B -m unittest discover -s ${CMAKE_CURRENT_SOURCE_DIR}/brandpluginbuilder -p "test_*.py")
     add_test(NAME tst_brandingproperties
         COMMAND ${Python3_EXECUTABLE} -B -m unittest discover -s ${CMAKE_CURRENT_SOURCE_DIR}/brandingproperties -p "test_*.py")
     add_test(NAME tst_moduledependencies
