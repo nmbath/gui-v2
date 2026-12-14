@@ -8,9 +8,9 @@ import QtTest
 import Victron.VenusOS
 
 // Tests which plugins the UI plugins section of Settings -> Integrations lists, depending on the
-// apps that venus-extension-manager lists. The test adds a plugin of the acmeapp app to the plugins that
-// tests/plugins compiles, and sets the app values on the mock backend, at the paths that
-// venus-extension-manager publishes.
+// apps that venus-extension-manager lists, and that the plugins of an app share a color. The test adds
+// two plugins of the acmeapp app to the plugins that tests/plugins compiles, and sets the app
+// values on the mock backend, at the paths that venus-extension-manager publishes.
 TestCase {
 	id: root
 
@@ -18,6 +18,7 @@ TestCase {
 	readonly property string acmeAppUid: serviceUid + "/GxApps/acmeapp"
 	readonly property string testsAppUid: serviceUid + "/GxApps/guiv2tests"
 	readonly property string acmePluginName: "acmeapp.Settings"
+	readonly property string acmePagesPluginName: "acmeapp.Pages"
 	readonly property string testPluginName: "guiv2tests.TestCards"
 	// A plugin is not loaded without a resource. This is the dummy rcc of
 	// tests/ui/plugins/tst_plugins.qml.
@@ -26,14 +27,18 @@ TestCase {
 
 	name: "AppPluginsTest"
 
-	function loaded(pluginName) {
+	function plugin(pluginName) {
 		const plugins = GuiPluginLoader.plugins
 		for (let i = 0; i < plugins.length; ++i) {
 			if (plugins[i].name === pluginName) {
-				return true
+				return plugins[i]
 			}
 		}
-		return false
+		return null
+	}
+
+	function loaded(pluginName) {
+		return plugin(pluginName) !== null
 	}
 
 	function initTestCase() {
@@ -42,25 +47,34 @@ TestCase {
 		tryVerify(function() { return root.loaded(root.testPluginName) })
 		initialJson = GuiPluginLoader.pluginsJson
 		const plugins = JSON.parse(initialJson)
-		plugins.push({
-			name: acmePluginName,
-			plugintitle: "Acme Settings",
-			version: "1.0",
-			resource: dummyResource,
-			integrations: [ {
-				type: GuiPluginLoader.PluginSettingsPage,
-				url: "qrc:/" + acmePluginName + "/SettingsPage.qml"
-			} ]
-		})
+		for (const pluginName of [acmePluginName, acmePagesPluginName]) {
+			plugins.push({
+				name: pluginName,
+				plugintitle: pluginName,
+				version: "1.0",
+				resource: dummyResource,
+				integrations: [ {
+					type: GuiPluginLoader.PluginSettingsPage,
+					url: "qrc:/" + pluginName + "/SettingsPage.qml"
+				} ]
+			})
+		}
 		GuiPluginLoader.pluginsJson = JSON.stringify(plugins)
 		MockManager.setValue(acmeAppUid + "/AppName", "acmeapp")
-		tryVerify(function() { return root.loaded(root.acmePluginName) })
+		tryVerify(function() { return root.loaded(root.acmePluginName) && root.loaded(root.acmePagesPluginName) })
 	}
 
 	function cleanupTestCase() {
 		GuiPluginLoader.pluginsJson = initialJson
 		MockManager.removeValue(acmeAppUid)
 		MockManager.removeValue(testsAppUid)
+	}
+
+	// The plugins of one app share a color, which differs from the color of another app's plugins.
+	function test_appColor() {
+		const acmeColor = plugin(acmePluginName).color
+		verify(Qt.colorEqual(plugin(acmePagesPluginName).color, acmeColor))
+		verify(!Qt.colorEqual(plugin(testPluginName).color, acmeColor))
 	}
 
 	Component {
