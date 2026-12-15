@@ -27,7 +27,11 @@
         "/WindDirection": null,
         "/WindSpeed": 3.2
     },
+    "com.victronenergy.system": {
+        "/Pv/TargetPower": 772
+    },
     "com.victronenergy.settings": {
+        "/Settings/SystemSetup/PvArrayPower": 1245,
         "/Settings/Service/meteo/22/ExternalTemperatureSensor": "auto-detect",
         "/Settings/Service/meteo/22/WindSpeedSensor": "auto-detect"
     }

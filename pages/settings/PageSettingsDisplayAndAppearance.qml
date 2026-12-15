@@ -187,6 +187,26 @@ Page {
 			}
 
 			ListItemComponent {
+				dataItem: VeQuickItem { uid: Services.settings.serviceUid + "/Settings/SystemSetup/PvArrayPower" }
+				preferredVisible: dataItem.valid
+
+				ListSpinBox {
+					//% "Solar array size"
+					text: qsTrId("settings_display_solar_array_size")
+					dataItem: listItemComponent.dataItem
+					writeAccessLevel: VenusOS.User_AccessType_User
+					suffix: "Wp"
+					to: 100000
+					stepSize: 5
+
+					ListCaptionAttachment {
+						//% "Total peak power of the solar panels. With an irradiance sensor, this is used to show the solar target on the Overview page. Set to 0 to hide it."
+						caption: qsTrId("settings_display_solar_array_size_caption")
+					}
+				}
+			}
+
+			ListItemComponent {
 				ListNavigation {
 					//% "Boat page"
 					text: qsTrId("pagesettingsgeneral_boat_page")

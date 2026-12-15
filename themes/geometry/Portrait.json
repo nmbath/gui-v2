@@ -420,6 +420,11 @@
     "geometry_overviewPage_widget_battery_layout_bottomMargin": 6,
     "geometry_overviewPage_widget_battery_layout_rightMargin": 8,
 
+    "geometry_overviewPage_widget_solar_target_width": 84,
+    "geometry_overviewPage_widget_solar_target_verticalMargin": -4,
+    "geometry_overviewPage_widget_solar_target_rightMargin": -4,
+    "geometry_overviewPage_widget_solar_target_margin": 4,
+
     "geometry_overviewPage_widget_spacing": 8,
     "geometry_overviewPage_widget_compact_l_height": 120,
     "geometry_overviewPage_widget_expanded_l_height": 120,
