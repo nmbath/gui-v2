@@ -9,25 +9,27 @@ import Victron.VenusOS
 /*
 	The button that adds or updates an app, with a caption under it.
 
-	Apps cannot be added or updated via VRM yet. Via VRM, the button is turned off, its caption
-	says so, and pressing it shows a toast that says so.
+	Via VRM, the file is sent through VRM's relay. If VRM does not provide the relay's address, the
+	button is turned off, its caption says so, and pressing it shows a toast that says so.
 */
 ListButton {
 	id: root
 
-	// True if the button can be pressed, apart from via VRM.
+	// True if the button can be pressed, unless it is turned off via VRM.
 	property bool available
-	// The caption, apart from via VRM.
+	// The caption, unless the button is turned off via VRM.
 	property string caption
 
 	//% "Not available via VRM currently."
 	readonly property string _notViaVrmText: qsTrId("appuploadbutton_not_via_vrm")
 
-	interactive: available && !BackendConnection.vrm
+	readonly property bool _offViaVrm: BackendConnection.vrm && BackendConnection.gxRelayUrl.length === 0
+
+	interactive: available && !_offViaVrm
 
 	contentItem: ListButtonCaptionContent {
 		listItem: root
-		caption: BackendConnection.vrm ? root._notViaVrmText : root.caption
+		caption: root._offViaVrm ? root._notViaVrmText : root.caption
 	}
 
 	background: ListSettingBackground {
@@ -36,20 +38,20 @@ ListButton {
 
 		MouseArea {
 			anchors.fill: parent
-			enabled: !root.clickable && (BackendConnection.vrm || !root.userHasWriteAccess)
+			enabled: !root.clickable && (root._offViaVrm || !root.userHasWriteAccess)
 			onClicked: {
 				// A user without write access is told that first, as by any other ListButton.
-				if (root.checkWriteAccessLevel() && BackendConnection.vrm) {
+				if (root.checkWriteAccessLevel() && root._offViaVrm) {
 					Global.showToastNotification(VenusOS.Notification_Info, root._notViaVrmText)
 				}
 			}
 		}
 	}
 
-	// ListButton's own handler tells a user without write access, and otherwise does nothing via
-	// VRM, as the button is turned off.
+	// ListButton's own handler tells a user without write access, and otherwise does nothing while
+	// the button is turned off.
 	Keys.onSpacePressed: {
-		if (BackendConnection.vrm && root.userHasWriteAccess) {
+		if (root._offViaVrm && root.userHasWriteAccess) {
 			Global.showToastNotification(VenusOS.Notification_Info, root._notViaVrmText)
 		}
 	}

@@ -36,6 +36,9 @@ class BackendConnection : public QObject
 	Q_PROPERTY(QString token READ token WRITE setToken NOTIFY tokenChanged FINAL)
 	Q_PROPERTY(QString nodeRedUrl READ nodeRedUrl WRITE setNodeRedUrl NOTIFY nodeRedUrlChanged FINAL)
 	Q_PROPERTY(QString signalKUrl READ signalKUrl WRITE setSignalKUrl NOTIFY signalKUrlChanged FINAL)
+	// Via VRM, the address of VRM's relay to the GX device's own web site, which VRM has signed the
+	// browser in to. Empty if VRM does not provide it.
+	Q_PROPERTY(QString gxRelayUrl READ gxRelayUrl WRITE setGxRelayUrl NOTIFY gxRelayUrlChanged FINAL)
 	Q_PROPERTY(int idUser READ idUser WRITE setIdUser NOTIFY idUserChanged FINAL)
 	Q_PROPERTY(bool vrm READ isVrm WRITE setVrm NOTIFY vrmChanged FINAL)
 	Q_PROPERTY(bool ready READ isReady NOTIFY readyChanged FINAL)
@@ -128,6 +131,9 @@ public:
 	QString signalKUrl() const;
 	void setSignalKUrl(const QString &url);
 
+	QString gxRelayUrl() const;
+	void setGxRelayUrl(const QString &url);
+
 	int idUser() const;
 	void setIdUser(int id);
 
@@ -185,6 +191,7 @@ Q_SIGNALS:
 	void vrmChanged();
 	void nodeRedUrlChanged();
 	void signalKUrlChanged();
+	void gxRelayUrlChanged();
 	void producerChanged();
 	void readyChanged();
 	void readyLatchedChanged();
@@ -221,6 +228,7 @@ private:
 
 	QString m_nodeRedUrl;
 	QString m_signalKUrl;
+	QString m_gxRelayUrl;
 
 	bool m_vrm = false;
 	bool m_ready = false;

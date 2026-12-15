@@ -1104,7 +1104,27 @@ TestCase {
 		}
 	}
 
-	// Via VRM, the button is turned off, but key navigation still highlights it, and Space says why
+	function test_uploadButtonWithGxRelayUrl() {
+		const accessLevelUid = Services.settings.accessLevel.uid
+		const accessLevel = MockManager.value(accessLevelUid)
+		MockManager.setValue(accessLevelUid, VenusOS.User_AccessType_Installer)
+		BackendConnection.vrm = true
+		const button = uploadButtonComponent.createObject(root)
+		try {
+			tryCompare(button, "userHasWriteAccess", true)
+			compare(button.interactive, false)
+			BackendConnection.gxRelayUrl = "https://relay.example"
+			compare(button.interactive, true)
+		} finally {
+			button.destroy()
+			BackendConnection.vrm = false
+			BackendConnection.gxRelayUrl = ""
+			MockManager.setValue(accessLevelUid, accessLevel)
+		}
+	}
+
+	// Via VRM without the relay's address, the button is turned off, but key navigation still
+	// highlights it, and Space says why
 	// it is off, as a press does.
 	function test_uploadButtonViaVrm() {
 		const accessLevelUid = Services.settings.accessLevel.uid

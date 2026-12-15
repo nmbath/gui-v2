@@ -408,7 +408,7 @@ QtObject {
 			if (BackendConnection.type !== BackendConnection.MockSource
 					&& uploader.fileName.length > 0 && !uploader.uploading && transferReady
 					&& sessionState === VenusOS.FileExchange_State_Waiting && capabilityRef.length > 0) {
-				uploader.upload(capabilityRef)
+				uploader.upload(capabilityRef, BackendConnection.vrm ? BackendConnection.gxRelayUrl : "")
 			}
 		} else if (!uploader.uploading && !ownSessionStarting && _requestIds.length === 0) {
 			// The file is kept while this GUI's own session starts, as the session may look idle
