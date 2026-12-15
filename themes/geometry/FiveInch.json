@@ -422,7 +422,7 @@
 
     "geometry_overviewPage_widget_solar_target_width": 94,
     "geometry_overviewPage_widget_solar_target_verticalMargin": -4,
-    "geometry_overviewPage_widget_solar_target_rightMargin": -6,
+    "geometry_overviewPage_widget_solar_target_rightMargin": -15,
     "geometry_overviewPage_widget_solar_target_margin": 4,
 
     "geometry_overviewPage_widget_spacing": 8,
