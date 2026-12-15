@@ -15,7 +15,7 @@ OverviewWidget {
 			&& Services.solar.devices.count === 0
 	readonly property bool _canShowGraph: Services.solar.pvInverterDevices.count === 0
 	readonly property bool _showGraph: _canShowGraph && root.size >= VenusOS.OverviewWidget_Size_M
-	readonly property bool _showTarget: targetPower.valid
+	readonly property bool _showTarget: targetPower.valid && root.size >= VenusOS.OverviewWidget_Size_S
 	readonly property bool _isNight: targetPower.valid && targetPower.value === 0
 
 	onClicked: {
