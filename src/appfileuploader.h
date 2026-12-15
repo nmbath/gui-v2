@@ -18,9 +18,9 @@ namespace VenusOS {
 	Sends an app or partner pack file from the browser to venus-extension-manager, when gui-v2 runs in a
 	browser (WebAssembly).
 
-	The browser sends the file to the site that gui-v2 was loaded from, so this works only when
-	gui-v2 is loaded from the GX device itself. Other builds have no file picker, so supported is
-	false there.
+	The browser sends the file to the site that gui-v2 was loaded from, the GX device itself, or via
+	VRM, to VRM's relay to the GX device. Other builds have no file picker, so supported is false
+	there.
 */
 class AppFileUploader : public QObject
 {
@@ -47,7 +47,9 @@ public:
 	// Sends the chosen file to the file exchange session whose
 	// /FileExchange/Session/Transfer/CapabilityRef is capabilityRef. Emits uploadFinished() or
 	// uploadFailed(), unless clear() is called first. Does nothing while a file is being sent.
-	Q_INVOKABLE void upload(const QString &capabilityRef);
+	// gxUrl is the address of VRM's relay to the GX device, or empty if gui-v2 was loaded from the
+	// GX device itself.
+	Q_INVOKABLE void upload(const QString &capabilityRef, const QString &gxUrl);
 
 	// Forgets the chosen file, and stops sending it.
 	Q_INVOKABLE void clear();

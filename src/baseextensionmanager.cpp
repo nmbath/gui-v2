@@ -1011,7 +1011,8 @@ void BaseExtensionManager::followUpload()
 		if (BackendConnection::create()->type() != BackendConnection::MockSource
 				&& !m_uploader->fileName().isEmpty() && !m_uploader->uploading() && m_state.transferReady
 				&& m_state.sessionState == Enums::FileExchange_State_Waiting && !m_state.capabilityRef.isEmpty()) {
-			m_uploader->upload(m_state.capabilityRef);
+			const BackendConnection *backend = BackendConnection::create();
+			m_uploader->upload(m_state.capabilityRef, backend->isVrm() ? backend->gxRelayUrl() : QString());
 		}
 	} else if (!m_uploader->uploading() && !m_state.ownSessionStarting && m_requestIds.isEmpty()) {
 		// The file is kept while this GUI's own session starts, as the session may look idle until

@@ -344,7 +344,7 @@ venus-extension-manager installs apps from `.gx-app` files, and at most one part
 
 While `com.victronenergy.extensionmanager` publishes `/Mode`, Settings -> Integrations has an Apps section, whose Manage apps entry opens `PageSettingsApps`. That page lists the apps, but not the partner pack, and adds an app or a partner pack. Each app's row shows "Failed" for a corrupt app, "Not compatible" for an app that needs a newer Venus OS version, and otherwise "Enabled" or "Disabled". An app's page, `PageSettingsApp`, turns the app on or off, updates it, removes it, shows its details, and opens the settings pages of the app's plugins.
 
-Adding, updating and removing an app, and turning it on or off, need the Installer access level. Apps cannot be added or updated via VRM.
+Adding, updating and removing an app, and turning it on or off, need the Installer access level. Via VRM, the file is sent through VRM's relay to the GX device (`BackendConnection.gxRelayUrl`), and apps cannot be added or updated if VRM does not provide its address.
 
 Adding an app or a partner pack, or updating an app, is a file exchange session. There is at most one session. Every GUI sees it, but only the GUI that started it follows it and keeps it alive, so that venus-extension-manager cancels the session if that GUI stops, such as when its browser tab is closed. `AppSessionDialog` shows the session: on a GX device, a QR code of the address that a phone sends the file to, and in a browser, the upload of the file. `PageSettingsAppReview` shows the details of the file, and confirms the session. A toast says what was added, updated or removed.
 
