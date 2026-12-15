@@ -5,6 +5,7 @@
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls.impl as CP
 import Victron.VenusOS
 
 OverviewWidget {
@@ -15,6 +16,7 @@ OverviewWidget {
 	readonly property bool _canShowGraph: Services.solar.pvInverterDevices.count === 0
 	readonly property bool _showGraph: _canShowGraph && root.size >= VenusOS.OverviewWidget_Size_M
 	readonly property bool _showTarget: targetPower.valid && root.size >= VenusOS.OverviewWidget_Size_S
+	readonly property bool _isNight: targetPower.valid && targetPower.value === 0
 
 	onClicked: {
 		const singleDeviceOnly = (Services.solar.devices.count + Services.solar.pvInverterDevices.count) === 1
@@ -91,6 +93,12 @@ OverviewWidget {
 		uid: Services.system.serviceUid + "/Pv/TargetPower"
 	}
 
+	// Only valid when at least one solar charger is limiting its power.
+	VeQuickItem {
+		id: unusedPower
+		uid: Services.system.serviceUid + "/Pv/UnusedPower"
+	}
+
 	Loader {
 		id: targetLoader
 
@@ -105,57 +113,86 @@ OverviewWidget {
 		sourceComponent: targetComponent
 	}
 
-	// The power that the solar array could deliver at the measured irradiance. This has the same
-	// style as the starter battery in the battery widget.
+	// The power that the solar panels could deliver at the measured irradiance. It is filled like the
+	// battery widget, from the bottom: first the power that is delivered, then the power that is not
+	// used because solar chargers are limiting it. What stays empty is the rest of the shortfall.
+	// At night there is no target, so it shows a moon.
 	Component {
 		id: targetComponent
 
 		Rectangle {
+			id: target
+
+			readonly property real deliveredRatio: root._isNight ? 0 : (Services.system.solar.power || 0) / targetPower.value
+			readonly property real unusedRatio: root._isNight ? 0 : (unusedPower.value || 0) / targetPower.value
+
 			implicitWidth: Theme.geometry_overviewPage_widget_solar_target_width
 			implicitHeight: targetOutline.height + (2 * Theme.geometry_overviewPage_widget_solar_target_margin)
 			radius: Theme.geometry_overviewPage_widget_battery_starter_radius
 			color: Theme.color_page_background
 
-			Rectangle {
+			BarGauge {
 				id: targetOutline
 
 				anchors.centerIn: parent
 				width: parent.width - (2 * Theme.geometry_overviewPage_widget_solar_target_margin)
 				height: targetLayout.implicitHeight + (2 * Theme.geometry_overviewPage_widget_solar_target_margin)
 				radius: Theme.geometry_overviewPage_widget_battery_starter_case_radius
-				border.width: Theme.geometry_overviewPage_widget_border_width
-				border.color: Theme.color_overviewPage_widget_border
-				color: Theme.color_overviewPage_widget_background
+				foregroundColor: Theme.color_darkWarning
+				backgroundColor: Theme.color_overviewPage_widget_background
+				animationEnabled: root.animationEnabled
+				value: target.unusedRatio > 0 ? target.deliveredRatio + target.unusedRatio : 0
+			}
 
-				ColumnLayout {
-					id: targetLayout
+			BarGauge {
+				anchors.fill: targetOutline
+				radius: targetOutline.radius
+				foregroundColor: Theme.color_overviewPage_widget_battery_background
+				backgroundColor: "transparent"
+				borderWidth: Theme.geometry_overviewPage_widget_border_width
+				borderColor: Theme.color_overviewPage_widget_border
+				animationEnabled: root.animationEnabled
+				value: target.deliveredRatio
+			}
 
-					anchors {
-						left: parent.left
-						leftMargin: Theme.geometry_overviewPage_widget_battery_layout_leftMargin
-						right: parent.right
-						rightMargin: Theme.geometry_overviewPage_widget_battery_layout_rightMargin
-						verticalCenter: parent.verticalCenter
+			ColumnLayout {
+				id: targetLayout
+
+				anchors {
+					left: targetOutline.left
+					leftMargin: Theme.geometry_overviewPage_widget_battery_layout_leftMargin
+					right: targetOutline.right
+					rightMargin: Theme.geometry_overviewPage_widget_battery_layout_rightMargin
+					verticalCenter: targetOutline.verticalCenter
+				}
+				spacing: 0
+
+				Label {
+					//: The power that the solar panels could deliver at the moment
+					//% "Target"
+					text: root._isNight ? "" : qsTrId("overview_solar_target")
+					elide: Text.ElideRight
+					font.pixelSize: Theme.font_overviewPage_battery_small
+					Layout.fillWidth: true
+
+					CP.ColorImage {
+						anchors.verticalCenter: parent.verticalCenter
+						height: parent.height
+						width: height
+						fillMode: Image.PreserveAspectFit
+						source: "qrc:/images/icon_weather_clearnight_24.svg"
+						color: Theme.color_font_primary
+						visible: root._isNight
 					}
-					spacing: 0
+				}
 
-					Label {
-						//: The power that the solar panels could deliver at the moment
-						//% "Target"
-						text: qsTrId("overview_solar_target")
-						elide: Text.ElideRight
-						font.pixelSize: Theme.font_overviewPage_battery_small
-						Layout.fillWidth: true
-					}
-
-					QuantityLabel {
-						value: targetPower.valid ? targetPower.value : NaN
-						unit: VenusOS.Units_Watt
-						unitColor: Theme.color_overviewPage_widget_battery_font_secondary
-						font.pixelSize: Theme.font_overviewPage_battery_large
-						alignment: Qt.AlignLeft
-						Layout.fillWidth: true
-					}
+				QuantityLabel {
+					value: targetPower.value ?? NaN
+					unit: VenusOS.Units_Watt
+					unitColor: Theme.color_overviewPage_widget_battery_font_secondary
+					font.pixelSize: Theme.font_overviewPage_battery_large
+					alignment: Qt.AlignLeft
+					Layout.fillWidth: true
 				}
 			}
 		}

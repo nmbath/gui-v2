@@ -51,7 +51,6 @@
         "/Settings/SystemSetup/BmsInstance": -1,
         "/Settings/SystemSetup/MaxChargeCurrent": -1,
         "/Settings/SystemSetup/MaxChargeVoltage": 0,
-        "/Settings/SystemSetup/PvArrayPower": 0,
         "/Settings/SystemSetup/SharedTemperatureSense": 1,
         "/Settings/SystemSetup/SharedVoltageSense": 3,
         "/Settings/SystemSetup/StarterBatteryService": "",

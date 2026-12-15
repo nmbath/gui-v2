@@ -244,6 +244,26 @@ DevicePage {
 			}
 		}
 
+		ListItemComponent {
+			dataItem: VeQuickItem { uid: "%1/Settings/SystemSetup/Solar/solarcharger_%2/ArrayPower".arg(Services.settings.serviceUid).arg(root.device.deviceInstance) }
+			preferredVisible: dataItem.valid
+
+			ListSpinBox {
+				//% "Solar array size"
+				text: qsTrId("solarcharger_array_size")
+				dataItem: listItemComponent.dataItem
+				writeAccessLevel: VenusOS.User_AccessType_User
+				suffix: "Wp"
+				to: 100000
+				stepSize: 5
+
+				ListCaptionAttachment {
+					//% "Total peak power of the solar panels on this charger. With an irradiance sensor, this is used to show the solar target on the Overview page."
+					caption: qsTrId("solarcharger_array_size_caption")
+				}
+			}
+		}
+
 		// Only available on 15A chargers.
 		// If load is on and current present, show current.
 		// Otherwise show the state of the load output.

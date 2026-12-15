@@ -31,7 +31,8 @@
         "/Pv/TargetPower": 772
     },
     "com.victronenergy.settings": {
-        "/Settings/SystemSetup/PvArrayPower": 1245,
+        "/Settings/SystemSetup/Solar/solarcharger_256/ArrayPower": 830,
+        "/Settings/SystemSetup/Solar/solarcharger_280/ArrayPower": 415,
         "/Settings/Service/meteo/22/ExternalTemperatureSensor": "auto-detect",
         "/Settings/Service/meteo/22/WindSpeedSensor": "auto-detect"
     }
