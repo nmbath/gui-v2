@@ -56,9 +56,6 @@ class BaseExtensionManager : public QObject
 	// ends with /GxApps/<AppId>.
 	Q_PROPERTY(VeQItemSortTableModel *appsModel READ appsModel CONSTANT FINAL)
 
-	// A partner pack is not listed in appsModel, and at most one can be installed.
-	Q_PROPERTY(bool partnerPackInstalled READ partnerPackInstalled NOTIFY partnerPackInstalledChanged FINAL)
-
 	// The number of installed apps that are in use.
 	Q_PROPERTY(int enabledAppCount READ enabledAppCount NOTIFY enabledAppCountChanged FINAL)
 
@@ -124,6 +121,9 @@ class BaseExtensionManager : public QObject
 	// Sends the file from the browser, when gui-v2 runs in a browser.
 	Q_PROPERTY(Victron::VenusOS::AppFileUploader *uploader READ uploader CONSTANT FINAL)
 
+	// The file types that the browser's file picker offers. Partner packs are not offered.
+	Q_PROPERTY(QString uploadFileTypes READ uploadFileTypes CONSTANT FINAL)
+
 	Q_PROPERTY(bool canStartInstall READ canStartInstall NOTIFY canStartInstallChanged FINAL)
 	Q_PROPERTY(bool canStartUpdate READ canStartUpdate NOTIFY canStartUpdateChanged FINAL)
 	// Apps can also be removed in safe mode, but not during a session, as venus-extension-manager
@@ -147,7 +147,6 @@ public:
 	int mode() const { return m_state.mode; }
 	bool running() const { return m_state.running; }
 	VeQItemSortTableModel *appsModel() const { return m_appsModel; }
-	bool partnerPackInstalled() const { return m_state.partnerPackInstalled; }
 	int enabledAppCount() const { return m_state.enabledAppCount; }
 	QString firmwareVersion() const { return m_state.firmwareVersion; }
 	QString sessionId() const { return m_state.sessionId; }
@@ -183,6 +182,7 @@ public:
 	QQuickItem *sessionPage() const { return m_sessionPage; }
 	void setSessionPage(QQuickItem *sessionPage);
 	AppFileUploader *uploader() const { return m_uploader; }
+	QString uploadFileTypes() const;
 	bool canStartInstall() const { return m_state.canStartInstall; }
 	bool canStartUpdate() const { return m_state.canStartUpdate; }
 	bool canRemoveApp() const { return m_state.canRemoveApp; }
@@ -204,8 +204,6 @@ public:
 	Q_INVOKABLE void watchRemoval(const QString &appId, const QString &appTitle);
 
 	Q_INVOKABLE bool isPartnerPackFile(const QVariant &filename) const;
-	// Only an app can be updated, and at most one partner pack can be installed.
-	Q_INVOKABLE QString fileTypes(bool forUpdate) const;
 	// An app gives its own company, so this does not prove that Victron Energy made the app.
 	Q_INVOKABLE bool isVictronCompany(const QVariant &company) const;
 	// Anything after the numbers, such as "~20" in "v3.70~20", is ignored, so a beta of a version
@@ -222,7 +220,6 @@ public:
 Q_SIGNALS:
 	void modeChanged();
 	void runningChanged();
-	void partnerPackInstalledChanged();
 	void enabledAppCountChanged();
 	void firmwareVersionChanged();
 	void sessionIdChanged();
@@ -328,7 +325,6 @@ private:
 	struct State {
 		int mode = 0;
 		bool running = false;
-		bool partnerPackInstalled = false;
 		int enabledAppCount = 0;
 		QString firmwareVersion;
 		QString sessionId;
@@ -425,9 +421,6 @@ private:
 	VeQItemTableModel *m_appsTableModel = nullptr;
 	VeQItemChildModel *m_appsChildModel = nullptr;
 	VeQItemSortTableModel *m_appsModel = nullptr;
-	VeQItemTableModel *m_partnerPackTableModel = nullptr;
-	VeQItemChildModel *m_partnerPackChildModel = nullptr;
-	VeQItemSortTableModel *m_partnerPackModel = nullptr;
 	AppFileUploader *m_uploader = nullptr;
 	QPointer<QQuickItem> m_sessionPage;
 

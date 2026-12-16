@@ -843,14 +843,12 @@ TestCase {
 	}
 
 	function test_partnerPack() {
-		compare(extensionManager.partnerPackInstalled, false)
-		compare(extensionManager.fileTypes(false), ".gx-app,.gx-partner-pack")
-		compare(extensionManager.fileTypes(true), ".gx-app")
+		// The browser's file picker does not offer partner packs.
+		compare(extensionManager.uploadFileTypes, ".gx-app")
 
-		// Only one partner pack can be installed, and it is not listed with the apps.
+		// A partner pack is not listed with the apps.
 		addPartnerPack("AcmeLook", "Acme Look")
-		tryCompare(extensionManager, "partnerPackInstalled", true)
-		compare(extensionManager.fileTypes(false), ".gx-app")
+		wait(50)
 		compare(appsInstantiator.count, 0)
 	}
 

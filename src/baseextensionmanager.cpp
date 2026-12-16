@@ -275,18 +275,6 @@ BaseExtensionManager::BaseExtensionManager(QObject *parent)
 	m_appsModel->componentComplete();
 	m_appsModel->sort(VeQItemTableModel::ValueColumn);
 
-	m_partnerPackTableModel = new VeQItemTableModel(
-			VeQItemTableModel::AddChildren | VeQItemTableModel::AddNonLeaves | VeQItemTableModel::DontAddItem, this);
-	m_partnerPackTableModel->setUids({ m_serviceUid + QStringLiteral("/GxPartnerPack") });
-	m_partnerPackTableModel->componentComplete();
-	m_partnerPackChildModel = new VeQItemChildModel(this);
-	m_partnerPackChildModel->setChildId(QStringLiteral("AppName"));
-	m_partnerPackChildModel->setSourceModel(m_partnerPackTableModel);
-	m_partnerPackModel = new VeQItemSortTableModel(this);
-	m_partnerPackModel->setFilterFlags(VeQItemSortTableModel::FilterInvalid);
-	m_partnerPackModel->setModel(m_partnerPackChildModel);
-	m_partnerPackModel->componentComplete();
-
 	m_uploader = new AppFileUploader(this);
 
 	m_requestTimeout.setInterval(10000);
@@ -336,7 +324,6 @@ BaseExtensionManager::BaseExtensionManager(QObject *parent)
 	connect(m_appsModel, &QAbstractItemModel::dataChanged, this, [this]() {
 		schedule(EmitAppAdded);
 	});
-	connect(m_partnerPackModel, &VeQItemSortTableModel::rowCountChanged, this, &BaseExtensionManager::update);
 
 	connect(m_uploader, &AppFileUploader::fileChosen, this, &BaseExtensionManager::fileChosen);
 	connect(m_uploader, &AppFileUploader::uploadFinished, m_uploader, &AppFileUploader::clear);
@@ -363,9 +350,6 @@ BaseExtensionManager::~BaseExtensionManager()
 	delete m_appsModel;
 	delete m_appsChildModel;
 	delete m_appsTableModel;
-	delete m_partnerPackModel;
-	delete m_partnerPackChildModel;
-	delete m_partnerPackTableModel;
 	qDeleteAll(m_enableItems);
 }
 
@@ -405,7 +389,7 @@ void BaseExtensionManager::startSession(const QString &updateAppId)
 		// The file of an earlier session may still be being sent. It is dropped, so that it does
 		// not affect the new session.
 		m_uploader->clear();
-		m_uploader->chooseFile(fileTypes(!updateAppId.isEmpty()));
+		m_uploader->chooseFile(uploadFileTypes());
 	} else {
 		startRequest();
 	}
@@ -467,9 +451,9 @@ bool BaseExtensionManager::isPartnerPackFile(const QVariant &filename) const
 	return text(filename).toLower().endsWith(QLatin1String(".gx-partner-pack"));
 }
 
-QString BaseExtensionManager::fileTypes(bool forUpdate) const
+QString BaseExtensionManager::uploadFileTypes() const
 {
-	return forUpdate || m_state.partnerPackInstalled ? QStringLiteral(".gx-app") : QStringLiteral(".gx-app,.gx-partner-pack");
+	return QStringLiteral(".gx-app");
 }
 
 bool BaseExtensionManager::isVictronCompany(const QVariant &company) const
@@ -558,7 +542,6 @@ BaseExtensionManager::State BaseExtensionManager::computeState()
 	const QVariant mode = value(Mode);
 	s.mode = mode.isValid() ? mode.toInt() : 0;
 	s.running = s.mode != 0;
-	s.partnerPackInstalled = m_partnerPackModel->rowCount() > 0;
 	s.enabledAppCount = m_enabledAppCount;
 	s.firmwareVersion = text(value(FirmwareVersion));
 
@@ -655,7 +638,6 @@ void BaseExtensionManager::update()
 
 	notify(&State::mode, &BaseExtensionManager::modeChanged);
 	notify(&State::running, &BaseExtensionManager::runningChanged);
-	notify(&State::partnerPackInstalled, &BaseExtensionManager::partnerPackInstalledChanged);
 	notify(&State::enabledAppCount, &BaseExtensionManager::enabledAppCountChanged);
 	notify(&State::firmwareVersion, &BaseExtensionManager::firmwareVersionChanged);
 	const bool sessionIdChanged = notify(&State::sessionId, &BaseExtensionManager::sessionIdChanged);
