@@ -10,10 +10,55 @@ Page {
 	id: root
 
 	readonly property bool _updateAvailable: !!Global.firmwareUpdate.onlineAvailableVersion && !Global.firmwareUpdate.checkingForUpdate
+	// The chosen beta feed is an option also when the last update check didn't list it.
+	readonly property var _betaFeedOptions: !betaFeedItem.valid || Global.firmwareUpdate.betaFeedOptions.some(option => option.value === betaFeedItem.value)
+		? Global.firmwareUpdate.betaFeedOptions
+		: Global.firmwareUpdate.betaFeedOptions.concat({ display: betaFeedItem.value, value: betaFeedItem.value })
+
+	// After the user picks a feed, check for updates: the available version is from the old feed,
+	// and on Beta release the check also lists the beta feeds. The check reads the setting, so
+	// wait until it has the picked value. A check that is still running makes it fail, so wait
+	// until that one has ended too.
+	property VeQuickItem _pickedItem
+	property var _pickedValue
+
+	function _checkWhenSet(item, value) {
+		_pickedItem = item
+		_pickedValue = value
+		_startPendingCheck()
+	}
+
+	function _startPendingCheck() {
+		if (_pickedItem && _pickedItem.value === _pickedValue && !Global.firmwareUpdate.busy) {
+			_pickedItem = null
+			Global.firmwareUpdate.checkForUpdate(VenusOS.Firmware_UpdateType_Online)
+		}
+	}
+
+	Connections {
+		target: Global.firmwareUpdate
+
+		// First let FirmwareUpdate finish the check that ended.
+		function onBusyChanged() {
+			Qt.callLater(root._startPendingCheck)
+		}
+	}
 
 	VeQuickItem {
 		id: largeImageSupport
 		uid: Services.platform.serviceUid + "/Firmware/LargeImageSupport"
+	}
+
+	VeQuickItem {
+		id: releaseTypeItem
+		uid: Services.settings.serviceUid + "/Settings/System/ReleaseType"
+		onValueChanged: root._startPendingCheck()
+	}
+
+	VeQuickItem {
+		id: betaFeedItem
+		uid: Services.settings.serviceUid + "/Settings/System/BetaFeed"
+		onValueChanged: root._startPendingCheck()
 	}
 
 	GradientListView {
@@ -27,10 +72,8 @@ Page {
 					writeAccessLevel: VenusOS.User_AccessType_User
 					optionModel: [
 						{ display: CommonWords.disabled, value: VenusOS.Firmware_AutoUpdate_Disabled },
-						//% "Check only"
-						{ display: qsTrId("settings_firmware_check_only"), value: VenusOS.Firmware_AutoUpdate_CheckOnly },
-						//% "Check and update"
-						{ display: qsTrId("settings_firmware_check_and_update"), value: VenusOS.Firmware_AutoUpdate_CheckAndUpdate, readOnly: Services.platform.isContainer }
+						{ display: CommonWords.firmware_check_only, value: VenusOS.Firmware_AutoUpdate_CheckOnly },
+						{ display: CommonWords.firmware_check_and_update, value: VenusOS.Firmware_AutoUpdate_CheckAndUpdate, readOnly: Services.platform.isContainer }
 					]
 				}
 			}
@@ -39,19 +82,47 @@ Page {
 				ListRadioButtonGroup {
 					//% "Update feed"
 					text: qsTrId("settings_update_feed")
-					dataItem.uid: Services.settings.serviceUid + "/Settings/System/ReleaseType"
+					dataItem: releaseTypeItem
 					optionModel: [
-						//% "Official release"
-						{ display: qsTrId("settings_firmware_official_release"), value: FirmwareUpdater.FirmwareRelease },
-						//% "Beta release"
-						{ display: qsTrId("settings_firmware_beta_release"), value: FirmwareUpdater.FirmwareCandidate },
-						//: Select the 'Testing' update feed
-						//% "Testing (Victron internal)"
-						{ display: qsTrId("settings_firmware_testing_internal"), value: FirmwareUpdater.FirmwareTesting, readOnly: !Services.settings.canAccess(VenusOS.User_AccessType_Service) },
-						//: Select the 'Develop' update feed
-						//% "Develop (Victron internal)"
-						{ display: qsTrId("settings_firmware_develop_internal"), value: FirmwareUpdater.FirmwareDevelop, readOnly: true },
+						{ display: CommonWords.firmware_official_release, value: FirmwareUpdater.FirmwareRelease },
+						{ display: CommonWords.firmware_beta_release, value: FirmwareUpdater.FirmwareCandidate },
+						{ display: CommonWords.firmware_testing_internal, value: FirmwareUpdater.FirmwareTesting, readOnly: !Services.settings.canAccess(VenusOS.User_AccessType_Service) },
+						{ display: CommonWords.firmware_develop_internal, value: FirmwareUpdater.FirmwareDevelop, readOnly: true },
 					]
+
+					onOptionClicked: function(index) {
+						root._checkWhenSet(dataItem, optionModel[index].value)
+					}
+				}
+			}
+
+			ListItemComponent {
+				preferredVisible: releaseTypeItem.value === FirmwareUpdater.FirmwareCandidate
+
+				ListRadioButtonGroup {
+					//% "Beta release feed"
+					text: qsTrId("settings_firmware_beta_feed")
+					dataItem: betaFeedItem
+					optionModel: root._betaFeedOptions
+					showOptionCaption: true
+					optionFooter: PrimaryListLabel {
+						preferredVisible: text.length > 0
+						text: {
+							if (Global.firmwareUpdate.state === FirmwareUpdater.Checking) {
+								//% "Checking for beta feeds..."
+								return qsTrId("settings_firmware_checking_for_beta_feeds")
+							}
+							if (Global.firmwareUpdate.betaFeedsUnavailable) {
+								//% "Could not get the beta feeds. Check the internet connection, then try again."
+								return qsTrId("settings_firmware_beta_feeds_unavailable")
+							}
+							return ""
+						}
+					}
+
+					onOptionClicked: function(index) {
+						root._checkWhenSet(dataItem, optionModel[index].value)
+					}
 				}
 			}
 

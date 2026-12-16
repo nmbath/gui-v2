@@ -18,6 +18,7 @@ ListSetting {
 	property color secondaryTextColor: Theme.color_font_secondary
 	property string iconSource: "qrc:/images/icon_chevron_right_24.svg"
 	property color iconColor: Theme.color_listItem_forwardIcon
+	readonly property alias labelLayout: labelLayout
 
 	signal clicked
 
@@ -38,6 +39,8 @@ ListSetting {
 		rowSpacing: Theme.geometry_listItem_content_verticalSpacing
 
 		ListItemLabelLayout {
+			id: labelLayout
+
 			primaryText: root.text
 			primaryLabel.font: root.font
 			primaryLabel.textFormat: root.textFormat

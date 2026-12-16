@@ -13,6 +13,7 @@ ListSetting {
 	property bool checked
 	property string secondaryText
 	property string caption
+	property Component captionButton
 
 	signal clicked()
 
@@ -48,12 +49,22 @@ ListSetting {
 			onClicked: root.click()
 		}
 
-		CaptionLabel {
-			visible: text.length > 0
-			text: root.caption
+		RowLayout {
+			visible: root.caption.length > 0 || !!root.captionButton
+			spacing: root.spacing
 
 			Layout.columnSpan: 2
-			Layout.fillWidth: true
+
+			CaptionLabel {
+				text: root.caption
+
+				Layout.fillWidth: true
+			}
+
+			Loader {
+				visible: !!root.captionButton
+				sourceComponent: root.captionButton
+			}
 		}
 	}
 

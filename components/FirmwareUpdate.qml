@@ -15,6 +15,28 @@ QtObject {
 	readonly property var state: _stateItem.value
 	readonly property bool checkingForUpdate: root.updateCheckTimer.running || root.asyncValueTimer.running
 
+	//: The default beta release feed: the beta of the next Venus OS release, not one of the extra beta feeds
+	//% "Regular beta"
+	readonly property string _defaultBetaFeedText: qsTrId("settings_firmware_beta_feed_default")
+
+	// check-updates.sh writes a line per beta feed: id, version, name, description and link. The
+	// default feed, candidate, keeps its translated name and is an option even before the first check.
+	readonly property var betaFeedOptions: {
+		const options = [{ display: root._defaultBetaFeedText, value: "", secondaryText: "" }]
+		for (const line of (_betaFeedList.value || "").split("\n")) {
+			const [id, version, name, description, url] = line.split("\t")
+			if (id === "candidate") {
+				Object.assign(options[0], { secondaryText: version, caption: description, url })
+			} else if (id) {
+				options.push({ display: name || id, value: id, secondaryText: version, caption: description, url })
+			}
+		}
+		return options
+	}
+
+	// check-updates.sh lists at least candidate, unless it can't reach the update server.
+	readonly property bool betaFeedsUnavailable: _betaFeedList.valid && !_betaFeedList.value
+
 	// If the user performs a check using one feed, and gets a result,
 	// and then changes their feed and performs a check again,
 	// the result can be that the onlineAvailableVersion becomes invalid,
@@ -154,6 +176,10 @@ QtObject {
 	}
 	property VeQuickItem _onlineInstallUpdate: VeQuickItem {
 		uid: Services.platform.serviceUid + "/Firmware/Online/Install"
+	}
+
+	property VeQuickItem _betaFeedList: VeQuickItem {
+		uid: Services.platform.serviceUid + "/Firmware/BetaFeeds/List"
 	}
 
 	// offline updates
