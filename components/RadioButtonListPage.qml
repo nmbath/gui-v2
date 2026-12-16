@@ -69,6 +69,7 @@ Page {
 			text: modelObject.display || ""
 			secondaryText: modelObject.secondaryText || ""
 			caption: modelObject.caption ?? ""
+			captionButton: modelObject.url ? linkButtonComponent : null
 			interactive: !modelObject.readOnly
 						 // Prevent selection of already selected index
 						 && root.currentIndex !== model.index
@@ -144,6 +145,35 @@ Page {
 				}
 			}
 
+			function openUrl() {
+				if (Qt.platform.os === "wasm") {
+					BackendConnection.openUrl(modelObject.url)
+				} else {
+					Global.dialogLayer.open(qrCodeDialogComponent, { url: modelObject.url })
+				}
+			}
+
+			Keys.onRightPressed: (event) => {
+				if (modelObject.url) {
+					openUrl()
+				} else {
+					event.accepted = false
+				}
+			}
+
+			// An option with a url has a button that opens it: a QR code on the device, the page
+			// in a browser. It doesn't select the option. With keys, Right opens it.
+			Component {
+				id: linkButtonComponent
+
+				ListItemButton {
+					//% "More info"
+					text: qsTrId("radiobutton_list_more_info")
+					focusPolicy: Qt.NoFocus
+					onClicked: radioButton.openUrl()
+				}
+			}
+
 			onClicked: {
 				if (root.updateCurrentIndexOnClick) {
 					optionsListView.selectedIndex = model.index
@@ -161,6 +191,12 @@ Page {
 		ButtonGroup {
 			id: radioButtonGroup
 		}
+	}
+
+	Component {
+		id: qrCodeDialogComponent
+
+		QrCodeDialog {}
 	}
 
 	Timer {
