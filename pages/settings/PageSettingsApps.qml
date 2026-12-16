@@ -17,12 +17,12 @@ import Victron.VenusOS
 Page {
 	id: root
 
-	readonly property AppManager appManager: Services.appManager
+	readonly property ExtensionManager extensionManager: Services.extensionManager
 
 	// Starts adding an app or a partner pack, or updating the app whose AppId is updateAppId.
 	function addApp(updateAppId) {
 		root._resetClosedDialog()
-		appManager.startSession(updateAppId)
+		extensionManager.startSession(updateAppId)
 	}
 
 	// Shows the session again, after its dialog or review page was closed.
@@ -34,32 +34,32 @@ Page {
 
 	// Called when the review page is about to be popped, such as when the user leaves it.
 	function leaveReview() {
-		if (!appManager.isOwnSession || appManager.sessionState !== VenusOS.FileExchange_State_Review) {
+		if (!extensionManager.isOwnSession || extensionManager.sessionState !== VenusOS.FileExchange_State_Review) {
 			return
 		}
-		root._reviewClosedSessionId = appManager.sessionId
-		if (appManager.canCancel) {
-			appManager.cancel()
+		root._reviewClosedSessionId = extensionManager.sessionId
+		if (extensionManager.canCancel) {
+			extensionManager.cancel()
 		}
 	}
 
 	function appUid(appId) {
-		return appManager.serviceUid + "/GxApps/" + appId
+		return extensionManager.serviceUid + "/GxApps/" + appId
 	}
 
 	// The text that says why an app cannot be added or updated now, or "" if it can.
 	function unavailableText(forUpdate) {
-		if (!appManager.running) {
+		if (!extensionManager.running) {
 			//% "The app manager is not running."
 			return qsTrId("pagesettingsapps_not_running")
-		} else if (appManager.mode === VenusOS.AppManager_Mode_SafeMode) {
+		} else if (extensionManager.mode === VenusOS.ExtensionManager_Mode_SafeMode) {
 			//% "Safe mode is on. Apps can only be removed."
 			return qsTrId("pagesettingsapps_safe_mode")
-		} else if (appManager.mode !== VenusOS.AppManager_Mode_Normal) {
+		} else if (extensionManager.mode !== VenusOS.ExtensionManager_Mode_Normal) {
 			//% "Apps cannot be added, updated or removed on this GX."
 			return qsTrId("pagesettingsapps_locked")
-		} else if (!(forUpdate ? appManager.updateAvailable : appManager.installAvailable)) {
-			return (forUpdate ? appManager.updateUnavailableReason : appManager.installUnavailableReason)
+		} else if (!(forUpdate ? extensionManager.updateAvailable : extensionManager.installAvailable)) {
+			return (forUpdate ? extensionManager.updateUnavailableReason : extensionManager.installUnavailableReason)
 						=== VenusOS.FileExchange_UnavailableReason_BackendUnavailable
 					//% "The storage for apps is not available."
 					? qsTrId("pagesettingsapps_no_storage")
@@ -68,7 +68,7 @@ Page {
 						? qsTrId("pagesettingsapps_update_unavailable")
 						//% "Apps cannot be added now."
 						: qsTrId("pagesettingsapps_unavailable")
-		} else if (appManager.sessionActive && !appManager.isOwnSession) {
+		} else if (extensionManager.sessionActive && !extensionManager.isOwnSession) {
 			return root.sessionText()
 		}
 		return ""
@@ -77,14 +77,14 @@ Page {
 	// The text that says that a session stops apps being added, updated or removed now, or "" if
 	// there is no session.
 	function sessionText() {
-		if (appManager.sessionActive && !appManager.isOwnSession) {
-			return appManager.sessionEnded
+		if (extensionManager.sessionActive && !extensionManager.isOwnSession) {
+			return extensionManager.sessionEnded
 					// The GUI that started the session has not dismissed it yet.
 					//% "Busy. Try again shortly."
 					? qsTrId("pagesettingsapps_busy")
 					//% "Another upload is in progress."
 					: qsTrId("pagesettingsapps_other_session")
-		} else if (appManager.sessionActive || appManager.ownSessionStarting) {
+		} else if (extensionManager.sessionActive || extensionManager.ownSessionStarting) {
 			//% "An app is being added or updated."
 			return qsTrId("pagesettingsapp_session_active")
 		}
@@ -92,8 +92,8 @@ Page {
 	}
 
 	// True while this GUI's own session is active.
-	readonly property bool sessionShown: appManager.isOwnSession && appManager.isAppSession
-			&& appManager.sessionActive
+	readonly property bool sessionShown: extensionManager.isOwnSession && extensionManager.isAppSession
+			&& extensionManager.sessionActive
 
 	property AppSessionDialog _sessionDialog
 	// The session and state in which the user closed the dialog, so that it is not opened again
@@ -122,14 +122,14 @@ Page {
 		if (root._sessionDialog) {
 			return
 		}
-		if (root._closedDialogSessionId === appManager.sessionId && root._closedDialogState === appManager.sessionState) {
+		if (root._closedDialogSessionId === extensionManager.sessionId && root._closedDialogState === extensionManager.sessionState) {
 			return
 		}
 		// Do not cover another dialog.
 		if (Global.dialogLayer.currentDialog) {
 			return
 		}
-		root._sessionDialog = Global.dialogLayer.open(sessionDialogComponent, { "appManager": root.appManager })
+		root._sessionDialog = Global.dialogLayer.open(sessionDialogComponent, { "extensionManager": root.extensionManager })
 	}
 
 	function _closeSessionDialog() {
@@ -160,7 +160,7 @@ Page {
 		if (!_isAppsPage(currentPage) || Global.mainView.animating) {
 			return
 		}
-		const state = appManager.sessionState
+		const state = extensionManager.sessionState
 		if (!root.sessionShown) {
 			_closeSessionDialog()
 			if (!_popReviewPage() && root._openAppId.length > 0 && currentPage === root) {
@@ -175,7 +175,7 @@ Page {
 		switch (state) {
 		case VenusOS.FileExchange_State_Review:
 			_closeSessionDialog()
-			if (root._reviewClosedSessionId !== appManager.sessionId) {
+			if (root._reviewClosedSessionId !== extensionManager.sessionId) {
 				_pushReviewPage()
 			}
 			break
@@ -185,7 +185,7 @@ Page {
 			break
 		case VenusOS.FileExchange_State_Complete:
 		case VenusOS.FileExchange_State_Cancelled:
-			// AppManager shows the result, and dismisses the session.
+			// ExtensionManager shows the result, and dismisses the session.
 			_closeSessionDialog()
 			_popReviewPage()
 			break
@@ -202,12 +202,12 @@ Page {
 	}
 
 	Component.onCompleted: {
-		appManager.sessionPage = root
+		extensionManager.sessionPage = root
 		Qt.callLater(root._followSession)
 	}
 
 	Connections {
-		target: root.appManager
+		target: root.extensionManager
 
 		function onSessionStateChanged() { Qt.callLater(root._followSession) }
 		function onSessionIdChanged() { Qt.callLater(root._followSession) }
@@ -257,8 +257,8 @@ Page {
 	}
 
 	function _dialogClosedByUser() {
-		root._closedDialogSessionId = appManager.sessionId
-		root._closedDialogState = appManager.sessionState
+		root._closedDialogSessionId = extensionManager.sessionId
+		root._closedDialogState = extensionManager.sessionState
 	}
 
 	GradientListView {
@@ -283,20 +283,20 @@ Page {
 					readonly property string unavailableText: root.unavailableText(false)
 
 					text: CommonWords.add_app
-					secondaryText: root.appManager.uploader.supported
+					secondaryText: root.extensionManager.uploader.supported
 							? CommonWords.upload
 							//% "Show QR code"
 							: qsTrId("pagesettingsapps_show_qr_code")
-					available: root.sessionShown || (unavailableText.length === 0 && root.appManager.canStartInstall)
+					available: root.sessionShown || (unavailableText.length === 0 && root.extensionManager.canStartInstall)
 					caption: root.sessionShown
-							? (root.appManager.isUpdate
+							? (root.extensionManager.isUpdate
 								//% "An app is being updated."
 								? qsTrId("pagesettingsapps_session_update")
 								//% "An app is being added."
 								: qsTrId("pagesettingsapps_session_add"))
 							: addButton.unavailableText.length > 0
 								? addButton.unavailableText
-								: root.appManager.uploader.supported
+								: root.extensionManager.uploader.supported
 									? ""
 									//% "Add an app from your phone or a computer on the same network."
 									: qsTrId("pagesettingsapps_add_caption")
@@ -311,7 +311,7 @@ Page {
 			}
 
 			ListItemComponent {
-				preferredVisible: root.appManager.appsModel.rowCount > 0
+				preferredVisible: root.extensionManager.appsModel.rowCount > 0
 
 				SettingsListHeader {
 					//% "Installed"
@@ -320,13 +320,13 @@ Page {
 			}
 
 			ListItemComponent {
-				preferredVisible: root.appManager.appsModel.rowCount > 0
+				preferredVisible: root.extensionManager.appsModel.rowCount > 0
 
 				SettingsColumn {
 					width: parent ? parent.width : 0
 
 					Repeater {
-						model: root.appManager.appsModel
+						model: root.extensionManager.appsModel
 						delegate: ListNavigation {
 							id: appDelegate
 
@@ -338,7 +338,7 @@ Page {
 							text: item.value || appId
 							textFormat: Text.PlainText
 							secondaryText: corruptItem.value === 1 ? CommonWords.failed
-									: !root.appManager.isCompatible(minVenusOsItem.value ?? "")
+									: !root.extensionManager.isCompatible(minVenusOsItem.value ?? "")
 										//% "Not compatible"
 										? qsTrId("pagesettingsapps_not_compatible")
 									: startEnableItem.value === 1 ? CommonWords.enabled
@@ -375,7 +375,7 @@ Page {
 			}
 
 			ListItemComponent {
-				preferredVisible: root.appManager.appsModel.rowCount === 0 && root.appManager.running
+				preferredVisible: root.extensionManager.appsModel.rowCount === 0 && root.extensionManager.running
 
 				PrimaryListLabel {
 					//% "No apps are installed."

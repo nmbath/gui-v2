@@ -11,7 +11,7 @@ import Victron.VenusOS
 	session, which adds an app or a partner pack, or updates an app.
 
 	There is at most one session, and every GUI (the GX display, and each remote console) sees it,
-	but only the GUI that started it follows it. The pages use Services.appManager, which lasts
+	but only the GUI that started it follows it. The pages use Services.extensionManager, which lasts
 	while gui-v2 runs, so that this GUI still follows its own session after the UI is reloaded,
 	such as when an app that has plugins is updated. In a browser, the file is sent from here, so
 	that it is still sent after the user leaves the Apps page.
@@ -21,7 +21,7 @@ QtObject {
 
 	readonly property string serviceUid: BackendConnection.serviceUidForType("extensionmanager")
 
-	// One of VenusOS.AppManager_Mode_*, or 0 when venus-extension-manager is not running.
+	// One of VenusOS.ExtensionManager_Mode_*, or 0 when venus-extension-manager is not running.
 	readonly property int mode: _mode.valid ? _mode.value : 0
 	readonly property bool running: mode !== 0
 
@@ -125,13 +125,13 @@ QtObject {
 	// Sends the file from the browser, when gui-v2 runs in a browser.
 	readonly property AppFileUploader uploader: AppFileUploader {}
 
-	readonly property bool canStartInstall: mode === VenusOS.AppManager_Mode_Normal
+	readonly property bool canStartInstall: mode === VenusOS.ExtensionManager_Mode_Normal
 			&& installAvailable && !sessionActive && !ownSessionStarting
-	readonly property bool canStartUpdate: mode === VenusOS.AppManager_Mode_Normal
+	readonly property bool canStartUpdate: mode === VenusOS.ExtensionManager_Mode_Normal
 			&& updateAvailable && !sessionActive && !ownSessionStarting
 	// Apps can also be removed in safe mode, but not during a session, as venus-extension-manager refuses
 	// to remove an app then. This GUI's own session counts from when it is requested.
-	readonly property bool canRemoveApp: running && mode !== VenusOS.AppManager_Mode_Locked
+	readonly property bool canRemoveApp: running && mode !== VenusOS.ExtensionManager_Mode_Locked
 			&& !sessionActive && !ownSessionStarting
 
 	// The address of the upload page, which a phone opens from the QR code, or "" when there is
@@ -213,23 +213,23 @@ QtObject {
 		_writeControl("dismiss")
 	}
 
-	// A failure without an error code has AppManager_Error_None, which has no text of its own.
+	// A failure without an error code has ExtensionManager_Error_None, which has no text of its own.
 	function errorText(code) {
-		const text = VenusOS.appManager_errorToText(code)
+		const text = VenusOS.extensionManager_errorToText(code)
 		if (text.length > 0) {
 			return text
-		} else if (code === VenusOS.AppManager_Error_None) {
+		} else if (code === VenusOS.ExtensionManager_Error_None) {
 			return CommonWords.error
 		}
 		//: %1 = an error code number
 		//% "Error %1"
-		return qsTrId("appmanager_error_code").arg(code)
+		return qsTrId("extensionmanager_error_code").arg(code)
 	}
 
 	function failureText(code, filename) {
-		if (code === VenusOS.AppManager_Error_AlreadyInstalled && isPartnerPackFile(filename)) {
+		if (code === VenusOS.ExtensionManager_Error_AlreadyInstalled && isPartnerPackFile(filename)) {
 			//% "This GX already has a partner pack, and only one can be installed."
-			return qsTrId("appmanager_error_partner_pack_installed")
+			return qsTrId("extensionmanager_error_partner_pack_installed")
 		}
 		return errorText(code)
 	}
@@ -305,7 +305,7 @@ QtObject {
 		try {
 			review = JSON.parse(json)
 		} catch (e) {
-			console.warn("AppManager: the review is not valid JSON:", e)
+			console.warn("ExtensionManager: the review is not valid JSON:", e)
 			return null
 		}
 		if (review === null || typeof review !== "object") {
@@ -387,15 +387,15 @@ QtObject {
 		const maxSize = forUpdate ? updateMaxTransferSize : installMaxTransferSize
 		if (maxSize <= 0) {
 			//% "This file is too large."
-			return qsTrId("appmanager_file_too_large_no_size")
+			return qsTrId("extensionmanager_file_too_large_no_size")
 		}
 		return forUpdate
 				//: %1 = a size, such as "8.0 MB"
 				//% "This file is too large. The largest file that can update an app is %1."
-				? qsTrId("appmanager_update_file_too_large").arg(formatSize(maxSize))
+				? qsTrId("extensionmanager_update_file_too_large").arg(formatSize(maxSize))
 				//: %1 = a size, such as "8.0 MB"
 				//% "This file is too large. The largest file that can be added is %1."
-				: qsTrId("appmanager_file_too_large").arg(formatSize(maxSize))
+				: qsTrId("extensionmanager_file_too_large").arg(formatSize(maxSize))
 	}
 
 	// Sends the chosen file once this GUI's own session waits for it.
@@ -408,7 +408,7 @@ QtObject {
 			if (BackendConnection.type !== BackendConnection.MockSource
 					&& uploader.fileName.length > 0 && !uploader.uploading && transferReady
 					&& sessionState === VenusOS.FileExchange_State_Waiting && capabilityRef.length > 0) {
-				uploader.upload(capabilityRef)
+				uploader.upload(capabilityRef, BackendConnection.vrm ? BackendConnection.gxRelayUrl : "")
 			}
 		} else if (!uploader.uploading && !ownSessionStarting && _requestIds.length === 0) {
 			// The file is kept while this GUI's own session starts, as the session may look idle
@@ -450,7 +450,7 @@ QtObject {
 			_dismissUnusedSession()
 			return
 		}
-		console.warn("AppManager: cancelling session", id, "as its file is no longer chosen")
+		console.warn("ExtensionManager: cancelling session", id, "as its file is no longer chosen")
 		const request = { "requestId": _newRequestId(), "sessionId": id, "command": "cancel" }
 		_controlRequest.setValue(JSON.stringify(request))
 	}
@@ -482,7 +482,7 @@ QtObject {
 	function _handleReply(reply) {
 		if (reply.result !== 1) {
 			const code = reply.errorCode ?? 0
-			console.warn("AppManager: request refused:", code, reply.error ?? "")
+			console.warn("ExtensionManager: request refused:", code, reply.error ?? "")
 			// Shown here, as the reply may come after the Apps page has closed.
 			_showToast(errorText(code))
 			root.requestRefused(code, reply.error ?? "")
@@ -547,7 +547,7 @@ QtObject {
 
 	// The user did not ask to dismiss the session again, so a refusal is not shown.
 	function _retryDismiss() {
-		console.warn("AppManager: dismissing session", sessionId, "again")
+		console.warn("ExtensionManager: dismissing session", sessionId, "again")
 		const request = { "requestId": _newRequestId(), "sessionId": sessionId, "command": "dismiss" }
 		_controlRequest.setValue(JSON.stringify(request))
 	}
@@ -597,7 +597,7 @@ QtObject {
 		for (const title of titles) {
 			//: %1 = the app's name
 			//% "%1 removed."
-			const text = qsTrId("appmanager_removed").arg(title)
+			const text = qsTrId("extensionmanager_removed").arg(title)
 			Global.showToastNotification(VenusOS.Notification_Info, text, 3000, Qt.PlainText)
 		}
 	}
@@ -662,7 +662,7 @@ QtObject {
 			_requestIds = ids.filter(id => id !== reply.requestId)
 			// A newer request has been written since, so the refusal of this one is only logged.
 			if (reply.requestId !== _lastRequestId) {
-				console.warn("AppManager: earlier request refused:", reply.errorCode ?? 0, reply.error ?? "")
+				console.warn("ExtensionManager: earlier request refused:", reply.errorCode ?? 0, reply.error ?? "")
 				return
 			}
 			if (!uploader.uploading) {
@@ -693,33 +693,33 @@ QtObject {
 			text = result.isUpdate
 					//: %1 = why the app could not be updated
 					//% "The app could not be updated. %1"
-					? qsTrId("appmanager_update_failed").arg(reason)
+					? qsTrId("extensionmanager_update_failed").arg(reason)
 					//: %1 = why the app could not be added
 					//% "The app could not be added. %1"
-					: qsTrId("appmanager_add_failed").arg(reason)
+					: qsTrId("extensionmanager_add_failed").arg(reason)
 		} else if (result.isUpdate) {
 			text = result.title.length > 0
 					//: %1 = the app's name
 					//% "%1 updated."
-					? qsTrId("appmanager_updated").arg(result.title)
+					? qsTrId("extensionmanager_updated").arg(result.title)
 					//% "App updated."
-					: qsTrId("appmanager_updated_no_title")
+					: qsTrId("extensionmanager_updated_no_title")
 		} else if (isPartnerPackFile(result.filename)) {
 			// Unlike an app, a partner pack cannot be turned on or off in the Apps page, so the toast
 			// does not say that it is turned off.
 			text = result.title.length > 0
 					//: %1 = the partner pack's name
 					//% "%1 added."
-					? qsTrId("appmanager_partner_pack_added").arg(result.title)
+					? qsTrId("extensionmanager_partner_pack_added").arg(result.title)
 					//% "Partner pack added."
-					: qsTrId("appmanager_partner_pack_added_no_title")
+					: qsTrId("extensionmanager_partner_pack_added_no_title")
 		} else {
 			text = result.title.length > 0
 					//: %1 = the app's name
 					//% "%1 added. It is turned off."
-					? qsTrId("appmanager_added").arg(result.title)
+					? qsTrId("extensionmanager_added").arg(result.title)
 					//% "App added. It is turned off."
-					: qsTrId("appmanager_added_no_title")
+					: qsTrId("extensionmanager_added_no_title")
 		}
 		Global.showToastNotification(VenusOS.Notification_Info, text, 5000, Qt.PlainText)
 	}
@@ -868,7 +868,7 @@ QtObject {
 			// The message comes from the GX device or the browser, and is not one of gui-v2's
 			// translated texts, so it is only logged.
 			if (status !== 0 || message.length > 0) {
-				console.warn("AppManager: the file could not be sent:", status, message)
+				console.warn("ExtensionManager: the file could not be sent:", status, message)
 			}
 			// If the session has ended, such as when the user cancelled it, there is nothing to say.
 			if (root.isOwnSession
@@ -877,9 +877,9 @@ QtObject {
 				// The GX device refuses a file that is too large with 413, and a file that there
 				// is not enough storage for with 507.
 				root._showToast(status === 413 ? root._fileTooLargeText(root.isUpdate)
-						: status === 507 ? root.errorText(VenusOS.AppManager_Error_NoSpace)
+						: status === 507 ? root.errorText(VenusOS.ExtensionManager_Error_NoSpace)
 						//% "The file could not be sent."
-						: qsTrId("appmanager_upload_failed"))
+						: qsTrId("extensionmanager_upload_failed"))
 				root.cancel()
 			}
 		}

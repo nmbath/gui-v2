@@ -17,16 +17,16 @@ Page {
 	// The app's AppId, in the /GxApps/<AppId> path.
 	required property string appId
 
-	readonly property AppManager appManager: appsPage.appManager
+	readonly property ExtensionManager extensionManager: appsPage.extensionManager
 	readonly property string appUid: appsPage.appUid(appId)
 	// A corrupt app has an empty AppName.
 	readonly property string appTitle: appNameItem.value || appId
 	readonly property bool corrupt: corruptItem.value === 1
-	readonly property bool compatible: appManager.isCompatible(minVenusOsItem.value ?? "")
-	readonly property string version: appManager.displayVersion(versionItem.value)
-	readonly property string minVenusOs: appManager.displayVersion(minVenusOsItem.value)
+	readonly property bool compatible: extensionManager.isCompatible(minVenusOsItem.value ?? "")
+	readonly property string version: extensionManager.displayVersion(versionItem.value)
+	readonly property string minVenusOs: extensionManager.displayVersion(minVenusOsItem.value)
 	readonly property string website: websiteItem.value ?? ""
-	readonly property string websiteUrl: appManager.websiteUrl(website)
+	readonly property string websiteUrl: extensionManager.websiteUrl(website)
 	//% "Website"
 	readonly property string websiteTitle: qsTrId("pagesettingsapp_website")
 	// The settings page of each of the app's plugins that has one, with the plugin's title and color.
@@ -147,7 +147,7 @@ Page {
 							? qsTrId("pagesettingsapp_corrupt")
 							: !root.compatible
 								? CommonWords.requires_venus_os_version.arg(root.minVenusOs)
-							: root.appManager.mode === VenusOS.AppManager_Mode_SafeMode
+							: root.extensionManager.mode === VenusOS.ExtensionManager_Mode_SafeMode
 								//% "Safe mode is on, so no app is in use. This takes effect when safe mode is turned off."
 								? qsTrId("pagesettingsapp_safe_mode")
 							: checked && enableItem.valid && enableItem.value !== 1
@@ -225,9 +225,9 @@ Page {
 					readonly property string unavailableText: root.appsPage.unavailableText(true)
 
 					text: CommonWords.update_app
-					secondaryText: root.appManager.uploader.supported ? CommonWords.upload : CommonWords.update
+					secondaryText: root.extensionManager.uploader.supported ? CommonWords.upload : CommonWords.update
 					available: root.appsPage.sessionShown
-							|| (unavailableText.length === 0 && root.appManager.canStartUpdate)
+							|| (unavailableText.length === 0 && root.extensionManager.canStartUpdate)
 					caption: root.appsPage.sessionShown ? root.appsPage.sessionText() : updateButton.unavailableText
 					onClicked: {
 						if (root.appsPage.sessionShown) {
@@ -254,7 +254,7 @@ Page {
 				AppDetailItem {
 					text: CommonWords.company
 					secondaryText: companyItem.value ?? ""
-					caption: root.appManager.isVictronCompany(companyItem.value) ? ""
+					caption: root.extensionManager.isVictronCompany(companyItem.value) ? ""
 							: CommonWords.company_not_victron_caption
 				}
 			}
@@ -315,13 +315,13 @@ Page {
 					objectName: "removeButton"
 
 					// Apps can also be removed in safe mode.
-					readonly property bool removable: root.appManager.running
-							&& root.appManager.mode !== VenusOS.AppManager_Mode_Locked
+					readonly property bool removable: root.extensionManager.running
+							&& root.extensionManager.mode !== VenusOS.ExtensionManager_Mode_Locked
 
 					//% "Remove app"
 					text: qsTrId("pagesettingsapp_remove_app")
 					secondaryText: CommonWords.remove
-					interactive: root.appManager.canRemoveApp
+					interactive: root.extensionManager.canRemoveApp
 					onClicked: {
 						if (!Global.dialogLayer.currentDialog) {
 							Global.dialogLayer.open(removeDialogComponent)
@@ -346,7 +346,7 @@ Page {
 
 		// The page closes itself when the app has been removed.
 		AppRemoveDialog {
-			appManager: root.appManager
+			extensionManager: root.extensionManager
 			appId: root.appId
 			appTitle: root.appTitle
 		}

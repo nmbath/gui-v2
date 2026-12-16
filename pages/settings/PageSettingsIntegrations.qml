@@ -335,7 +335,7 @@ Page {
 						//: %1 = the number of apps that are enabled
 						//% "%1 enabled"
 						secondaryText: qsTrId("pagesettingsintegrations_apps_enabled")
-								.arg(Services.appManager ? Services.appManager.enabledAppCount : 0)
+								.arg(Services.extensionManager ? Services.extensionManager.enabledAppCount : 0)
 						onClicked: Global.pageManager.pushPage("/pages/settings/PageSettingsApps.qml", {"title": appsHeader.text})
 					}
 				}
@@ -352,7 +352,7 @@ Page {
 						return true
 					}
 					const appId = pluginName.split(".")[0]
-					const listedAppIds = Services.appManager ? Services.appManager.appIds : []
+					const listedAppIds = Services.extensionManager ? Services.extensionManager.appIds : []
 					return listedAppIds.indexOf(appId) < 0
 				}
 

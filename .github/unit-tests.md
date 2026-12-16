@@ -30,7 +30,7 @@ tests/
 ├── (many more...)
 ├── plugins/                    — test plugins, compiled at build time (see below)
 ├── installerinformation/       — the status bar's installer button and logo, and the installer's details dialog
-├── appmanager/                 — AppManager: the apps, the file exchange session and its review
+├── extensionmanager/           — ExtensionManager: the apps, the file exchange session and its review
 ├── appplugins/                 — which plugins the UI plugins section of Settings -> Integrations lists, and that the plugins of an app share a color
 ├── quickaccesspanecards/       — built-in and plugin cards in the Controls and Switches panes
 ├── plugincompiler/             — Python tests for tools/gui-v2-plugin-compiler.py (not a QML test)

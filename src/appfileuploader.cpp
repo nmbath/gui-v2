@@ -50,9 +50,11 @@ EM_JS(void, appFileUploaderChooseFile, (int id, const char *accept), {
 // Sends the file in two requests, as venus-extension-manager expects: the admit request asks to send a
 // file of this size and name, and its reply gives the address to send the file to. The file is
 // sent with its name again, as venus-extension-manager accepts only a file with the name and size that
-// were admitted. The result of an upload that appFileUploaderClear() stopped is not reported, so
+// were admitted. Via VRM, gxUrl is the address of VRM's relay to the GX device, which refuses the
+// browser's CORS preflight requests. So these are requests that need none: a POST with no headers of
+// its own, and a file without a type. The result of an upload that appFileUploaderClear() stopped is not reported, so
 // that it does not affect a file that is chosen after it.
-EM_JS(void, appFileUploaderUpload, (int id, const char *capabilityRef), {
+EM_JS(void, appFileUploaderUpload, (int id, const char *capabilityRef, const char *gxUrl), {
 	const file = Module.appFileUploaderFiles ? Module.appFileUploaderFiles[id] : null;
 	if (!file) {
 		Module.jsAppFileUploaderFailed(id, 0, '');
@@ -69,31 +71,24 @@ EM_JS(void, appFileUploaderUpload, (int id, const char *capabilityRef), {
 		error.status = result.status;
 		return error;
 	};
-	const admitUrl = location.origin + '/exchange/' + encodeURIComponent(UTF8ToString(capabilityRef)) + '/admit';
-	// A header value cannot hold every character, and fetch() fails on a name that has one that it
-	// cannot hold, so each character that is not printable ASCII (from space to ~) is replaced.
-	// The extension is kept.
-	const fileName = file.name.replace(/[^ -~]/g, '_');
-	fetch(admitUrl, {
+	const gxOrigin = UTF8ToString(gxUrl) || location.origin;
+	const admitUrl = new URL('/exchange/' + encodeURIComponent(UTF8ToString(capabilityRef)) + '/admit', gxOrigin);
+	admitUrl.searchParams.set('size', file.size);
+	admitUrl.searchParams.set('name', file.name);
+	fetch(admitUrl.href, {
 		method: 'POST',
-		credentials: 'same-origin',
-		headers: {
-			'X-Venus-Upload-Length': String(file.size),
-			'X-Venus-Filename': fileName
-		},
+		credentials: 'include',
 		signal: controller.signal
 	}).then(reply).then((admit) => {
 		if (!admit.ok || !admit.json.accepted || !admit.json.uploadUrl) {
 			throw refused(admit);
 		}
-		const uploadUrl = new URL(admit.json.uploadUrl, location.origin);
+		const uploadUrl = new URL(admit.json.uploadUrl, gxOrigin);
+		uploadUrl.searchParams.set('name', file.name);
 		return fetch(uploadUrl.href, {
-			method: 'PUT',
-			credentials: 'same-origin',
-			headers: {
-				'X-Venus-Filename': fileName
-			},
-			body: file,
+			method: 'POST',
+			credentials: 'include',
+			body: new Blob([file]),
 			signal: controller.signal
 		}).then(reply);
 	}).then((upload) => {
@@ -203,16 +198,17 @@ void AppFileUploader::chooseFile(const QString &accept)
 #endif
 }
 
-void AppFileUploader::upload(const QString &capabilityRef)
+void AppFileUploader::upload(const QString &capabilityRef, const QString &gxUrl)
 {
 	if (m_uploading) {
 		return;
 	}
 #if defined(VENUS_WEBASSEMBLY_BUILD)
 	setUploading(true);
-	appFileUploaderUpload(m_id, capabilityRef.toUtf8().constData());
+	appFileUploaderUpload(m_id, capabilityRef.toUtf8().constData(), gxUrl.toUtf8().constData());
 #else
 	Q_UNUSED(capabilityRef)
+	Q_UNUSED(gxUrl)
 	Q_EMIT uploadFailed(0, QString());
 #endif
 }

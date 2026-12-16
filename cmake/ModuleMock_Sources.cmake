@@ -1,5 +1,5 @@
 set(VictronMock_QML_MODULE_SOURCES
-    data/mock/AppManagerImpl.qml
+    data/mock/ExtensionManagerImpl.qml
     data/mock/BatteriesImpl.qml
     data/mock/DevicesImpl.qml
     data/mock/EvChargersImpl.qml

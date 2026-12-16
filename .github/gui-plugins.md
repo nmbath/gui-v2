@@ -62,14 +62,14 @@ gui-v2 loads the examples only in a Debug build, or when it runs a UI test (`--u
    }
    ```
 4. The compiler packs every `.qml` file in the directory, so subpages need no option of their own. It writes `MyApp.PluginName.json`.
-5. To try it on a GX device, pack it into an app and add it, as described in venus-extension-manager's [Building a GX app file](https://github.com/victronenergy/venus-extension-manager/blob/master/tools/README.md): build `MyApp.gx-app` with `gx-app-build`, copy it to the GX device and run `vam add MyApp.gx-app`. An app is added turned off. Turn it on in the GUI, as described in [App management](https://github.com/victronenergy/venus-extension-manager/blob/master/docs/app-management.md), or run `vam enable MyApp`. To remove it, see [App management](https://github.com/victronenergy/venus-extension-manager/blob/master/docs/app-management.md), or run `vam remove MyApp`. On a GX device, gui-v2 loads only the plugins of the apps that venus-extension-manager has turned on, the plugins listed in the app's `/GxApps/<AppId>/GuiV2Plugins`. On a desktop build of gui-v2, copy `MyApp.PluginName.json` into the `plugins` directory next to the `venus-gui-v2` executable.
+5. To try it on a GX device, pack it into an app and add it, as described in venus-extension-manager's [Building a GX app file](https://github.com/victronenergy/venus-extension-manager/blob/master/tools/README.md): build `MyApp.gx-app` with `gx-app-build`, copy it to the GX device and run `vam add MyApp.gx-app`. An app is added turned off. Turn it on in the GUI, as described in [App management](https://github.com/victronenergy/venus-extension-manager/blob/master/docs/app-management.md), or run `vam enable MyApp`. To remove it, see [App management](https://github.com/victronenergy/venus-extension-manager/blob/master/docs/app-management.md), or run `vam remove MyApp`. On a GX device, gui-v2 loads only the plugins of the apps that venus-extension-manager has turned on, the plugins listed in the app's `/GxApps/<AppId>/GuiV2Plugins`. On a desktop build of gui-v2, copy `MyApp.PluginName.json` into the `plugins` directory next to the `venus-gui-v2` executable. In mock mode, the mock venus-extension-manager lists an app named `MyApp`, after the app ID, as installed and turned on, so the plugin settings page opens from that app's page under Settings -> Integrations -> Manage apps.
 6. To ship the plugin, pack it into an app. See [Shipping an app](#shipping-an-app).
 
 ## Shipping an app
 
 venus-extension-manager installs apps from `.gx-app` files. gui-v2 does not provide a tool to make one: venus-extension-manager provides the packaging tools.
 
-To install an app, add its `.gx-app` file under Settings -> Integrations -> Manage apps. An app is turned off when it is added. gui-v2 loads the app's plugins only while venus-extension-manager has the app in use, which it does while the app is turned on, except in safe mode. Turning the app on or off loads or unloads its plugins, and that reloads gui-v2's UI. gui-v2 does not load a plugin whose app venus-extension-manager does not have in use, apart from gui-v2's own examples and tests.
+To install an app, add its `.gx-app` file under Settings -> Integrations -> Manage apps. An app is turned off when it is added.
 
 ## Rules for plugin pages
 

@@ -801,5 +801,18 @@ QString BackendConnection::signalKUrl() const
 	}
 }
 
+void BackendConnection::setGxRelayUrl(const QString &url)
+{
+	if (m_gxRelayUrl != url) {
+		m_gxRelayUrl = url;
+		emit gxRelayUrlChanged();
+	}
+}
+
+QString BackendConnection::gxRelayUrl() const
+{
+	return m_gxRelayUrl;
+}
+
 }
 }

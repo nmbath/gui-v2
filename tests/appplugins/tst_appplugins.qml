@@ -42,7 +42,7 @@ TestCase {
 	}
 
 	function initTestCase() {
-		// Services.ready waits for the mock setup, which creates AppManagerImpl.
+		// Services.ready waits for the mock setup, which creates ExtensionManagerImpl.
 		tryVerify(function() { return Services.ready && !!Services.platform && !!Services.settings }, 20000)
 		tryVerify(function() { return root.loaded(root.testPluginName) })
 		initialJson = GuiPluginLoader.pluginsJson
@@ -103,11 +103,11 @@ TestCase {
 
 	function test_integrationsPage_data() {
 		return [
-			{ tag: "apps section", mode: VenusOS.AppManager_Mode_Normal, acmeAppListed: true,
+			{ tag: "apps section", mode: VenusOS.ExtensionManager_Mode_Normal, acmeAppListed: true,
 				testsAppListed: false, listsAcmePlugin: false, listsTestPlugin: true },
-			{ tag: "apps section, tests app listed", mode: VenusOS.AppManager_Mode_Normal, acmeAppListed: true,
+			{ tag: "apps section, tests app listed", mode: VenusOS.ExtensionManager_Mode_Normal, acmeAppListed: true,
 				testsAppListed: true, listsAcmePlugin: false, listsTestPlugin: false },
-			{ tag: "apps section, acme app not listed", mode: VenusOS.AppManager_Mode_Normal, acmeAppListed: false,
+			{ tag: "apps section, acme app not listed", mode: VenusOS.ExtensionManager_Mode_Normal, acmeAppListed: false,
 				testsAppListed: true, listsAcmePlugin: true, listsTestPlugin: false },
 			{ tag: "no apps section", mode: undefined, acmeAppListed: true,
 				testsAppListed: true, listsAcmePlugin: true, listsTestPlugin: true },
@@ -131,7 +131,7 @@ TestCase {
 				MockManager.setValue(testsAppUid + "/AppName", "guiv2tests")
 			}
 			tryVerify(function() {
-				const appIds = Services.appManager.appIds
+				const appIds = Services.extensionManager.appIds
 				return (appIds.indexOf("guiv2tests") >= 0) === data.testsAppListed
 						&& (appIds.indexOf("acmeapp") >= 0) === data.acmeAppListed
 			})

@@ -14,7 +14,7 @@ import Victron.VenusOS
 ModalDialog {
 	id: root
 
-	required property AppManager appManager
+	required property ExtensionManager extensionManager
 	// The app's AppId, in the /GxApps/<AppId> path.
 	required property string appId
 	// The app's title, shown above the question. It is shown as plain text.
@@ -29,17 +29,17 @@ ModalDialog {
 	// may also stop being removable, such as when venus-extension-manager stops or another GUI starts a
 	// session.
 	canAccept: Services.settings.canAccess(VenusOS.User_AccessType_Installer)
-			&& root.appManager.canRemoveApp
+			&& root.extensionManager.canRemoveApp
 	footer.focus: true
 
 	onAccepted: {
-		root.appManager.watchRemoval(root.appId, root.appTitle)
+		root.extensionManager.watchRemoval(root.appId, root.appTitle)
 		removeItem.setValue(1)
 	}
 
 	VeQuickItem {
 		id: removeItem
-		uid: root.appManager.serviceUid + "/GxApps/" + root.appId + "/Remove"
+		uid: root.extensionManager.serviceUid + "/GxApps/" + root.appId + "/Remove"
 	}
 
 	contentItem: Column {

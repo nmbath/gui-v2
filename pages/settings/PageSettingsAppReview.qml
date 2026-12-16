@@ -19,15 +19,15 @@ Page {
 	readonly property bool isAppReviewPage: true
 	required property PageSettingsApps appsPage
 
-	readonly property AppManager appManager: appsPage.appManager
-	readonly property var review: appManager.sessionReview
-	readonly property bool isUpdate: appManager.isUpdate
-	readonly property string minVenusOs: review ? appManager.displayVersion(review.MinVenusOs) : ""
-	readonly property bool compatible: !review || appManager.isCompatible(review.MinVenusOs)
+	readonly property ExtensionManager extensionManager: appsPage.extensionManager
+	readonly property var review: extensionManager.sessionReview
+	readonly property bool isUpdate: extensionManager.isUpdate
+	readonly property string minVenusOs: review ? extensionManager.displayVersion(review.MinVenusOs) : ""
+	readonly property bool compatible: !review || extensionManager.isCompatible(review.MinVenusOs)
 	readonly property int components: review ? review.Components : 0
 	readonly property string appTitle: review ? review.AppName : ""
-	readonly property string version: review ? appManager.displayVersion(review.Version) : ""
-	readonly property string installedVersion: review ? appManager.displayVersion(review.installedVersion) : ""
+	readonly property string version: review ? extensionManager.displayVersion(review.Version) : ""
+	readonly property string installedVersion: review ? extensionManager.displayVersion(review.installedVersion) : ""
 	readonly property string company: review ? review.Company : ""
 	readonly property string license: review ? review.license : ""
 
@@ -106,7 +106,7 @@ Page {
 				AppDetailItem {
 					text: CommonWords.company
 					secondaryText: root.company
-					caption: root.appManager.isVictronCompany(root.company) ? ""
+					caption: root.extensionManager.isVictronCompany(root.company) ? ""
 							: CommonWords.company_not_victron_caption
 				}
 			}
@@ -118,7 +118,7 @@ Page {
 					//: The size of the app's file, not the storage that the app takes once it is added
 					//% "Size"
 					text: qsTrId("pagesettingsappreview_size")
-					secondaryText: root.review ? root.appManager.formatSize(root.review.appSize) : ""
+					secondaryText: root.review ? root.extensionManager.formatSize(root.review.appSize) : ""
 				}
 			}
 
@@ -132,7 +132,7 @@ Page {
 			}
 
 			ListItemComponent {
-				preferredVisible: (root.components & VenusOS.AppManager_Component_GuiV2) !== 0
+				preferredVisible: (root.components & VenusOS.ExtensionManager_Component_GuiV2) !== 0
 
 				AppDetailItem {
 					//% "Settings and pages"
@@ -141,7 +141,7 @@ Page {
 			}
 
 			ListItemComponent {
-				preferredVisible: (root.components & VenusOS.AppManager_Component_Branding) !== 0
+				preferredVisible: (root.components & VenusOS.ExtensionManager_Component_Branding) !== 0
 
 				AppDetailItem {
 					//% "Branding"
@@ -150,7 +150,7 @@ Page {
 			}
 
 			ListItemComponent {
-				preferredVisible: (root.components & VenusOS.AppManager_Component_Logo) !== 0
+				preferredVisible: (root.components & VenusOS.ExtensionManager_Component_Logo) !== 0
 
 				AppDetailItem {
 					//% "Installer logo and details"
@@ -159,7 +159,7 @@ Page {
 			}
 
 			ListItemComponent {
-				preferredVisible: (root.components & VenusOS.AppManager_Component_SshKey) !== 0
+				preferredVisible: (root.components & VenusOS.ExtensionManager_Component_SshKey) !== 0
 
 				AppDetailItem {
 					//% "SSH keys"
@@ -181,14 +181,14 @@ Page {
 							//% "Add"
 							: qsTrId("pagesettingsappreview_add")
 					// The review may come after the session's state has changed to Review.
-					interactive: !!root.review && root.compatible && root.appManager.canConfirm
-							&& root.appManager.sessionState === VenusOS.FileExchange_State_Review
-					onClicked: root.appManager.confirm()
+					interactive: !!root.review && root.compatible && root.extensionManager.canConfirm
+							&& root.extensionManager.sessionState === VenusOS.FileExchange_State_Review
+					onClicked: root.extensionManager.confirm()
 
 					contentItem: ListButtonCaptionContent {
 						listItem: confirmButton
-						caption: root.appManager.notEnoughStorage && !!root.review && root.compatible
-								? root.appManager.errorText(VenusOS.AppManager_Error_NoSpace)
+						caption: root.extensionManager.notEnoughStorage && !!root.review && root.compatible
+								? root.extensionManager.errorText(VenusOS.ExtensionManager_Error_NoSpace)
 								: root.isUpdate
 									//% "Its settings are kept."
 									? qsTrId("pagesettingsappreview_settings_kept")

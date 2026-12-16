@@ -7,4 +7,4 @@
 
 #include "testutils.h"
 
-VENUS_MOCK_TEST_MAIN(appmanager)
+VENUS_MOCK_TEST_MAIN(emergencychargecard)

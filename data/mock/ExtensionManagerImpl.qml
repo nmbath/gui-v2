@@ -34,7 +34,7 @@ Item {
 			"Phone": "",
 			"license": "MIT License\n\nCopyright (c) 2026 Northwind Labs",
 			"appSize": 1887437,
-			"Components": VenusOS.AppManager_Component_GuiV2
+			"Components": VenusOS.ExtensionManager_Component_GuiV2
 		},
 		{
 			"filename": "acme-look-1.0.0.gx-partner-pack",
@@ -51,7 +51,7 @@ Item {
 			"Phone": "+31 20 123 4567",
 			"license": "",
 			"appSize": 524288,
-			"Components": VenusOS.AppManager_Component_Branding | VenusOS.AppManager_Component_Logo
+			"Components": VenusOS.ExtensionManager_Component_Branding | VenusOS.ExtensionManager_Component_Logo
 		},
 		{
 			"filename": "future-app-1.0.0.gx-app",
@@ -67,7 +67,7 @@ Item {
 			"Phone": "",
 			"license": "",
 			"appSize": 1048576,
-			"Components": VenusOS.AppManager_Component_GuiV2
+			"Components": VenusOS.ExtensionManager_Component_GuiV2
 		},
 		{
 			"filename": "damaged-1.0.0.gx-app",
@@ -174,20 +174,20 @@ Item {
 		const reply = (code, error) => _reply("/FileExchange/Request", request, code, error)
 		const action = request.action
 		const updateAppId = request.parameters?.name ?? ""
-		if (value("/Mode") === VenusOS.AppManager_Mode_SafeMode) {
-			reply(VenusOS.AppManager_Error_SafeMode, "Safe mode")
+		if (value("/Mode") === VenusOS.ExtensionManager_Mode_SafeMode) {
+			reply(VenusOS.ExtensionManager_Error_SafeMode, "Safe mode")
 			return
 		} else if (_sessionValue("/State") !== VenusOS.FileExchange_State_Idle) {
-			reply(VenusOS.AppManager_Error_Busy, "Busy")
+			reply(VenusOS.ExtensionManager_Error_Busy, "Busy")
 			return
 		} else if (action !== "app-install" && action !== "app-update") {
-			reply(VenusOS.AppManager_Error_UnknownAction, "Unknown action")
+			reply(VenusOS.ExtensionManager_Error_UnknownAction, "Unknown action")
 			return
 		} else if (action === "app-update" && _appValue(updateAppId, "/AppName") === undefined) {
-			reply(VenusOS.AppManager_Error_NotFound, "App not found")
+			reply(VenusOS.ExtensionManager_Error_NotFound, "App not found")
 			return
 		} else if (action === "app-update" && _appValue(updateAppId, "/Corrupt") === 1) {
-			reply(VenusOS.AppManager_Error_Corrupt, "App is corrupt")
+			reply(VenusOS.ExtensionManager_Error_Corrupt, "App is corrupt")
 			return
 		}
 
@@ -260,10 +260,10 @@ Item {
 		const reply = (code, error) => _reply("/FileExchange/Control", request, code, error)
 		const state = _sessionValue("/State")
 		if (request.sessionId !== _sessionValue("/Id")) {
-			reply(VenusOS.AppManager_Error_SessionMismatch, "Session mismatch")
+			reply(VenusOS.ExtensionManager_Error_SessionMismatch, "Session mismatch")
 		} else if (request.command === "confirm") {
 			if (state !== VenusOS.FileExchange_State_Review || _sessionValue("/CanConfirm") !== 1) {
-				reply(VenusOS.AppManager_Error_InvalidState, "Cannot confirm now")
+				reply(VenusOS.ExtensionManager_Error_InvalidState, "Cannot confirm now")
 				return
 			}
 			_setSessionValue("/CanConfirm", 0)
@@ -278,7 +278,7 @@ Item {
 			sessionTimer.restart()
 		} else if (request.command === "cancel") {
 			if (_sessionValue("/CanCancel") !== 1) {
-				reply(VenusOS.AppManager_Error_InvalidState, "Cannot cancel now")
+				reply(VenusOS.ExtensionManager_Error_InvalidState, "Cannot cancel now")
 				return
 			}
 			_cancel()
@@ -287,7 +287,7 @@ Item {
 			if (state !== VenusOS.FileExchange_State_Complete
 					&& state !== VenusOS.FileExchange_State_Failed
 					&& state !== VenusOS.FileExchange_State_Cancelled) {
-				reply(VenusOS.AppManager_Error_InvalidState, "Cannot dismiss now")
+				reply(VenusOS.ExtensionManager_Error_InvalidState, "Cannot dismiss now")
 				return
 			}
 			_setSessionValue("/Id", "")
@@ -302,7 +302,7 @@ Item {
 			_setState(VenusOS.FileExchange_State_Idle)
 			reply(0, "")
 		} else {
-			reply(VenusOS.AppManager_Error_UnsupportedCommand, "Unsupported command")
+			reply(VenusOS.ExtensionManager_Error_UnsupportedCommand, "Unsupported command")
 		}
 	}
 
@@ -343,12 +343,12 @@ Item {
 		}
 		case VenusOS.FileExchange_State_Validating:
 			if (_file.damaged) {
-				_fail(VenusOS.AppManager_Error_ChecksumMismatch, "A file does not match its checksum")
+				_fail(VenusOS.ExtensionManager_Error_ChecksumMismatch, "A file does not match its checksum")
 				break
 			}
 			if (_sessionValue("/Action") === "app-install"
 					&& (_isInstalled(_file.AppId) || (_file.partnerPack && partnerPacks.count > 0))) {
-				_fail(VenusOS.AppManager_Error_AlreadyInstalled, "Already installed")
+				_fail(VenusOS.ExtensionManager_Error_AlreadyInstalled, "Already installed")
 				break
 			}
 			// The review has no AppId.
@@ -410,7 +410,7 @@ Item {
 		id: keepAliveTimer
 		interval: 3000
 		onTriggered: {
-			console.warn("AppManagerImpl: the session was not kept alive, so it is cancelled")
+			console.warn("ExtensionManagerImpl: the session was not kept alive, so it is cancelled")
 			root._cancel()
 		}
 	}
@@ -439,7 +439,7 @@ Item {
 				"AppId": appId,
 				"AppName": appId,
 				"Version": plugin.version || "1.0.0",
-				"Components": VenusOS.AppManager_Component_GuiV2
+				"Components": VenusOS.ExtensionManager_Component_GuiV2
 			})
 			setValue("/GxApps/" + appId + "/StartEnable", 1)
 			setValue("/GxApps/" + appId + "/Enable", 1)
@@ -456,7 +456,7 @@ Item {
 		// the Apps page is hidden, and without the file exchange values, apps cannot be added or
 		// updated.
 		if (value("/Mode") === undefined) {
-			setValue("/Mode", VenusOS.AppManager_Mode_Normal)
+			setValue("/Mode", VenusOS.ExtensionManager_Mode_Normal)
 		}
 		for (const path of Object.keys(_fileExchangeDefaults)) {
 			if (value(path) === undefined) {
@@ -475,7 +475,7 @@ Item {
 			try {
 				root._start(JSON.parse(value))
 			} catch (e) {
-				console.warn("AppManagerImpl: invalid request:", e)
+				console.warn("ExtensionManagerImpl: invalid request:", e)
 			}
 		}
 	}
@@ -489,7 +489,7 @@ Item {
 			try {
 				root._control(JSON.parse(value))
 			} catch (e) {
-				console.warn("AppManagerImpl: invalid control request:", e)
+				console.warn("ExtensionManagerImpl: invalid control request:", e)
 			}
 		}
 	}
@@ -505,7 +505,7 @@ Item {
 					keepAliveTimer.restart()
 				}
 			} catch (e) {
-				console.warn("AppManagerImpl: invalid keep-alive:", e)
+				console.warn("ExtensionManagerImpl: invalid keep-alive:", e)
 			}
 		}
 	}
@@ -537,7 +537,7 @@ Item {
 					if (value === undefined) {
 						return
 					}
-					if (root.value("/Mode") !== VenusOS.AppManager_Mode_SafeMode
+					if (root.value("/Mode") !== VenusOS.ExtensionManager_Mode_SafeMode
 							&& root._sessionValue("/State") !== VenusOS.FileExchange_State_Processing) {
 						MockManager.setValue(app.uid + "/Enable", value)
 					}

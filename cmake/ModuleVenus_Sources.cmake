@@ -369,7 +369,7 @@ set (VictronVenusOS_QML_MODULE_SOURCES
     data/common/AcInputSystemInfo.qml
     data/common/AcInput.qml
     data/common/ActiveSystemBattery.qml
-    data/common/AppManager.qml
+    data/common/ExtensionManager.qml
     data/common/DcDevice.qml
     data/common/DeviceModel.qml
     data/common/EvCharger.qml

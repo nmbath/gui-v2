@@ -14,11 +14,11 @@ import Victron.VenusOS
 ModalDialog {
 	id: root
 
-	required property AppManager appManager
+	required property ExtensionManager extensionManager
 	// Sends the file, when gui-v2 runs in a browser.
-	readonly property AppFileUploader uploader: appManager.uploader
+	readonly property AppFileUploader uploader: extensionManager.uploader
 
-	readonly property int sessionState: appManager.sessionState
+	readonly property int sessionState: extensionManager.sessionState
 	readonly property bool waiting: sessionState === VenusOS.FileExchange_State_Preparing
 			|| sessionState === VenusOS.FileExchange_State_Waiting
 	readonly property bool receiving: sessionState === VenusOS.FileExchange_State_Receiving
@@ -31,8 +31,8 @@ ModalDialog {
 	// The QR code lets a phone send a file to the session, so it is shown once the session is
 	// ready for the file.
 	readonly property bool showsQrCode: !usesUploader
-			&& sessionState === VenusOS.FileExchange_State_Waiting && appManager.transferReady
-			&& appManager.uploadUrl.length > 0
+			&& sessionState === VenusOS.FileExchange_State_Waiting && extensionManager.transferReady
+			&& extensionManager.uploadUrl.length > 0
 	readonly property int qrCodeSize: Theme.geometry_icon_size_medium * 4
 	readonly property real qrCodeWidth: qrCodeSize + Theme.geometry_modalDialog_content_spacing
 
@@ -41,7 +41,7 @@ ModalDialog {
 			//% "Opens this GX in your phone's browser. Your phone must be on the same network. Or go to:"
 			return qsTrId("appsessiondialog_scan_body")
 		} else if (sendingFile || receiving) {
-			const fileName = appManager.filename || (usesUploader ? uploader.fileName : "")
+			const fileName = extensionManager.filename || (usesUploader ? uploader.fileName : "")
 			return fileName.length > 0
 					//: %1 = the name of the file that is being sent
 					//% "Sending %1"
@@ -49,7 +49,7 @@ ModalDialog {
 					//% "Sending the file."
 					: qsTrId("appsessiondialog_sending")
 		} else if (waiting) {
-			return !usesUploader && appManager.gxAddress.length === 0
+			return !usesUploader && extensionManager.gxAddress.length === 0
 					//% "This GX has no network address. Connect it to a network, then try again."
 					? qsTrId("appsessiondialog_no_address")
 					//% "Waiting for the file."
@@ -58,17 +58,17 @@ ModalDialog {
 			//% "Checking the file."
 			return qsTrId("appsessiondialog_checking")
 		} else if (processing) {
-			return appManager.isUpdate
+			return extensionManager.isUpdate
 					//% "Updating the app."
 					? qsTrId("appsessiondialog_updating")
 					//% "Adding the app."
 					: qsTrId("appsessiondialog_adding")
 		} else if (failed) {
-			const reason = appManager.failureText(appManager.errorCode, appManager.filename)
-			return appManager.filename.length > 0
+			const reason = extensionManager.failureText(extensionManager.errorCode, extensionManager.filename)
+			return extensionManager.filename.length > 0
 					//: %1 = why the file was refused, %2 = the name of the file
 					//% "%1\n\nFile: %2"
-					? qsTrId("appsessiondialog_failed_file").arg(reason).arg(appManager.filename)
+					? qsTrId("appsessiondialog_failed_file").arg(reason).arg(extensionManager.filename)
 					: reason
 		}
 		return ""
@@ -76,18 +76,18 @@ ModalDialog {
 
 	// Adding or updating an app needs the Installer access level. Close does the same as Cancel:
 	// see _closed().
-	readonly property bool buttonCancels: !failed && !showsQrCode && appManager.canCancel
+	readonly property bool buttonCancels: !failed && !showsQrCode && extensionManager.canCancel
 			&& Services.settings.canAccess(VenusOS.User_AccessType_Installer)
 
 	title: failed
-			? (appManager.isUpdate
+			? (extensionManager.isUpdate
 				? CommonWords.cannot_update_app
 				//% "Cannot add this file"
 				: qsTrId("appsessiondialog_cannot_add"))
 			: showsQrCode
 				//% "Scan to add an app"
 				? qsTrId("appsessiondialog_scan_title")
-				: appManager.isUpdate ? CommonWords.update_app : CommonWords.add_app
+				: extensionManager.isUpdate ? CommonWords.update_app : CommonWords.add_app
 	// The title is drawn in the content, beside the QR code.
 	headerShowsTitles: false
 	dialogDoneOptions: VenusOS.ModalDialog_DoneOptions_OkOnly
@@ -99,9 +99,9 @@ ModalDialog {
 
 	function _closed() {
 		if (failed) {
-			appManager.dismiss()
-		} else if (appManager.canCancel) {
-			appManager.cancel()
+			extensionManager.dismiss()
+		} else if (extensionManager.canCancel) {
+			extensionManager.cancel()
 		}
 	}
 
@@ -137,7 +137,7 @@ ModalDialog {
 					height: root.qrCodeSize
 					sourceSize: Qt.size(root.qrCodeSize, root.qrCodeSize)
 					source: root.showsQrCode
-							? "image://QZXing/encode/" + root.appManager.uploadUrl + "?correctionLevel=M&format=qrcode"
+							? "image://QZXing/encode/" + root.extensionManager.uploadUrl + "?correctionLevel=M&format=qrcode"
 							: ""
 				}
 			}
@@ -171,7 +171,7 @@ ModalDialog {
 
 				Label {
 					objectName: "uploadUrl"
-					text: root.appManager.uploadUrl
+					text: root.extensionManager.uploadUrl
 					textFormat: Text.PlainText
 					color: Theme.color_font_primary
 					font.pixelSize: Theme.font_dialog_body_size
@@ -183,9 +183,9 @@ ModalDialog {
 				ProgressBar {
 					objectName: "progress"
 					from: 0
-					to: Math.max(1, root.appManager.fileSize)
-					value: root.appManager.bytesTransferred
-					indeterminate: !root.receiving || root.appManager.fileSize <= 0
+					to: Math.max(1, root.extensionManager.fileSize)
+					value: root.extensionManager.bytesTransferred
+					indeterminate: !root.receiving || root.extensionManager.fileSize <= 0
 					visible: root.sendingFile || root.receiving || root.validating || root.processing
 					Layout.fillWidth: true
 				}
@@ -195,12 +195,12 @@ ModalDialog {
 					//: %1 = the size of the part of the file that has been received, %2 = the size of the file
 					//% "%1 of %2"
 					text: qsTrId("appsessiondialog_progress")
-							.arg(root.appManager.formatSize(root.appManager.bytesTransferred))
-							.arg(root.appManager.formatSize(root.appManager.fileSize))
+							.arg(root.extensionManager.formatSize(root.extensionManager.bytesTransferred))
+							.arg(root.extensionManager.formatSize(root.extensionManager.fileSize))
 					color: Theme.color_font_secondary
 					font.pixelSize: Theme.font_dialog_body_secondary_size
 					horizontalAlignment: Text.AlignHCenter
-					visible: root.receiving && root.appManager.fileSize > 0
+					visible: root.receiving && root.extensionManager.fileSize > 0
 					Layout.fillWidth: true
 				}
 			}
