@@ -41,7 +41,7 @@ public:
 	bool uploading() const;
 
 	// Opens the browser's file picker. Call it from a click handler, as the browser opens the picker
-	// only for a user action. accept is a list of file name extensions, such as ".gx-app,.gx-partner-pack".
+	// only for a user action. accept is a list of file name extensions, such as ".gx-app".
 	Q_INVOKABLE void chooseFile(const QString &accept);
 
 	// Sends the chosen file to the file exchange session whose

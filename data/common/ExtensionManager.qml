@@ -50,9 +50,6 @@ QtObject {
 		}
 	}
 
-	// A partner pack is not listed in appsModel, and at most one can be installed.
-	readonly property bool partnerPackInstalled: _partnerPackModel.rowCount > 0
-
 	// The number of installed apps that are in use.
 	readonly property int enabledAppCount: _enabledAppCount
 
@@ -174,7 +171,7 @@ QtObject {
 			// The file of an earlier session may still be being sent. It is dropped, so that it
 			// does not affect the new session.
 			uploader.clear()
-			uploader.chooseFile(fileTypes(updateAppId.length > 0))
+			uploader.chooseFile(uploadFileTypes)
 		} else {
 			_startRequest()
 		}
@@ -238,10 +235,8 @@ QtObject {
 		return String(filename ?? "").toLowerCase().endsWith(".gx-partner-pack")
 	}
 
-	// Only an app can be updated, and at most one partner pack can be installed.
-	function fileTypes(forUpdate) {
-		return forUpdate || partnerPackInstalled ? ".gx-app" : ".gx-app,.gx-partner-pack"
-	}
+	// The file types that the browser's file picker offers. Partner packs are not offered.
+	readonly property string uploadFileTypes: ".gx-app"
 
 	// An app gives its own company, so this does not prove that Victron Energy made the app.
 	function isVictronCompany(company) {
@@ -914,18 +909,6 @@ QtObject {
 			Qt.callLater(root._updateEnabledAppCount)
 			Qt.callLater(root._updateAppIds)
 			Qt.callLater(root._checkRemovedApps)
-		}
-	}
-
-	readonly property VeQItemSortTableModel _partnerPackModel: VeQItemSortTableModel {
-		filterFlags: VeQItemSortTableModel.FilterInvalid
-		dynamicSortFilter: true
-		model: VeQItemChildModel {
-			model: VeQItemTableModel {
-				uids: [ root.serviceUid + "/GxPartnerPack" ]
-				flags: VeQItemTableModel.AddChildren | VeQItemTableModel.AddNonLeaves | VeQItemTableModel.DontAddItem
-			}
-			childId: "AppName"
 		}
 	}
 
