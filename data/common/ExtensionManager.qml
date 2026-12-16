@@ -122,13 +122,17 @@ QtObject {
 	// Sends the file from the browser, when gui-v2 runs in a browser.
 	readonly property AppFileUploader uploader: AppFileUploader {}
 
-	readonly property bool canStartInstall: mode === VenusOS.ExtensionManager_Mode_Normal
+	// Whether apps can be added, updated and removed in this GUI, whatever venus-extension-manager
+	// allows. The unit tests turn it on.
+	property bool appChangesEnabled: false
+
+	readonly property bool canStartInstall: appChangesEnabled && mode === VenusOS.ExtensionManager_Mode_Normal
 			&& installAvailable && !sessionActive && !ownSessionStarting
-	readonly property bool canStartUpdate: mode === VenusOS.ExtensionManager_Mode_Normal
+	readonly property bool canStartUpdate: appChangesEnabled && mode === VenusOS.ExtensionManager_Mode_Normal
 			&& updateAvailable && !sessionActive && !ownSessionStarting
 	// Apps can also be removed in safe mode, but not during a session, as venus-extension-manager refuses
 	// to remove an app then. This GUI's own session counts from when it is requested.
-	readonly property bool canRemoveApp: running && mode !== VenusOS.ExtensionManager_Mode_Locked
+	readonly property bool canRemoveApp: appChangesEnabled && running && mode !== VenusOS.ExtensionManager_Mode_Locked
 			&& !sessionActive && !ownSessionStarting
 
 	// The address of the upload page, which a phone opens from the QR code, or "" when there is

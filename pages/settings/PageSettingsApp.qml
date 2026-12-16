@@ -316,6 +316,7 @@ Page {
 
 					// Apps can also be removed in safe mode.
 					readonly property bool removable: root.extensionManager.running
+							&& root.extensionManager.appChangesEnabled
 							&& root.extensionManager.mode !== VenusOS.ExtensionManager_Mode_Locked
 
 					//% "Remove app"

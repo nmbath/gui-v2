@@ -217,6 +217,8 @@ TestCase {
 		setExtensionManagerValue("/FileExchange/Actions/app_install/Available", 1)
 		setExtensionManagerValue("/FileExchange/Actions/app_update/Available", 1)
 		extensionManager = extensionManagerComponent.createObject(root)
+		extensionManager.appChangesEnabled = true
+		Services.extensionManager.appChangesEnabled = true
 		refusedSpy.clear()
 		appAddedSpy.clear()
 	}
@@ -803,6 +805,46 @@ TestCase {
 			setExtensionManagerValue("/Mode", VenusOS.ExtensionManager_Mode_Normal)
 			compare(removeButton.interactive, true)
 			compare(dialog.canAccept, true)
+		} finally {
+			dialog.destroy()
+			// The app page goes first, as it uses the Apps page.
+			appPage.destroy()
+			appsPage.destroy()
+			wait(0)
+			MockManager.setValue(accessLevelUid, accessLevel)
+		}
+	}
+
+	function test_appChangesDisabled() {
+		const defaultManager = extensionManagerComponent.createObject(root)
+		compare(defaultManager.appChangesEnabled, false)
+		defaultManager.destroy()
+
+		addApp("FixedApp", "Fixed App")
+		setExtensionManagerValue("/GxApps/FixedApp/Remove", 0)
+		const accessLevelUid = Services.settings.accessLevel.uid
+		const accessLevel = MockManager.value(accessLevelUid)
+		MockManager.setValue(accessLevelUid, VenusOS.User_AccessType_Installer)
+		const appsPage = appsPageComponent.createObject(root)
+		const appPage = appPageComponent.createObject(root, { "appsPage": appsPage, "appId": "FixedApp" })
+		const dialog = removeDialogComponent.createObject(root, { "extensionManager": Services.extensionManager })
+		try {
+			tryVerify(function() { return !!findChild(appPage, "updateButton") && !!findChild(appPage, "removeButton") })
+			const updateButton = findChild(appPage, "updateButton")
+			const removeButton = findChild(appPage, "removeButton")
+			tryCompare(updateButton, "available", true)
+			tryCompare(removeButton, "interactive", true)
+			tryCompare(dialog, "canAccept", true)
+
+			Services.extensionManager.appChangesEnabled = false
+			const text = qsTrId("pagesettingsapps_locked")
+			compare(Services.extensionManager.canStartInstall, false)
+			compare(appsPage.unavailableText(false), text)
+			compare(updateButton.available, false)
+			compare(updateButton.caption, text)
+			compare(removeButton.interactive, false)
+			compare(removeButton.contentItem.caption, text)
+			compare(dialog.canAccept, false)
 		} finally {
 			dialog.destroy()
 			// The app page goes first, as it uses the Apps page.

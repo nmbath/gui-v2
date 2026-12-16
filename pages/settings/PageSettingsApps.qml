@@ -52,6 +52,8 @@ Page {
 		if (!extensionManager.running) {
 			//% "The app manager is not running."
 			return qsTrId("pagesettingsapps_not_running")
+		} else if (!extensionManager.appChangesEnabled) {
+			return qsTrId("pagesettingsapps_locked")
 		} else if (extensionManager.mode === VenusOS.ExtensionManager_Mode_SafeMode) {
 			//% "Safe mode is on. Apps can only be removed."
 			return qsTrId("pagesettingsapps_safe_mode")
