@@ -35,7 +35,9 @@ ListSetting {
 			? optionModel[currentIndex].display
 			: defaultSecondaryText
 	property color secondaryTextColor: Theme.color_font_secondary
-	property string caption
+	// Set to show the caption of the current option, under a separator.
+	property bool showOptionCaption
+	property string caption: showOptionCaption ? (optionModel[currentIndex]?.caption ?? "") : ""
 	readonly property var currentValue: currentIndex >= 0 && optionModel.length !== undefined && currentIndex < optionModel.length
 			? optionModel[currentIndex].value
 			: undefined
@@ -84,6 +86,17 @@ ListSetting {
 
 		ForwardIcon {
 			visible: root.interactive
+		}
+
+		SeparatorBar {
+			visible: root.showOptionCaption && root.caption.length > 0
+			color: Theme.color_listItem_separator
+
+			Layout.columnSpan: root.interactive ? 2 : 1
+			Layout.fillWidth: true
+			// With the rowSpacing on both sides: twice the spacing above, three times below.
+			Layout.topMargin: Theme.geometry_listItem_content_verticalSpacing
+			Layout.bottomMargin: 2 * Theme.geometry_listItem_content_verticalSpacing
 		}
 
 		CaptionLabel {
