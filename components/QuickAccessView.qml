@@ -192,7 +192,8 @@ FocusScope {
 
 						readonly property var row: root._row(index + (root.visibleButtonCount - 1))
 
-						readonly property bool paneOpened: Global.mainView.cardsActive && Global.mainView.cardsLoader?.pluginUrl == row.url
+						readonly property bool paneOpened: Global.mainView.cardsActive &&
+									(Global.mainView.cardsLoader?.source == row.url || Global.mainView.cardsLoader?.pluginUrl == row.url)
 						readonly property bool available: root._switchesAvailable || paneOpened
 						readonly property bool shown: Global.allPagesLoaded && (!root._cardsActive || paneOpened)
 						opacity: root._interactive ? 1 : 0
@@ -204,7 +205,7 @@ FocusScope {
 								: root.KeyNavigation.down
 
 						onClicked: paneOpened ? Global.mainView.cardsLoader.hide()
-											: Global.mainView.cardsLoader.show(row.pluginName, row.url)
+											: Global.mainView.cardsLoader.show(row.buttonId ?? row.pluginName, row.url)
 					}
 				}
 			}
