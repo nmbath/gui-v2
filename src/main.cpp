@@ -117,7 +117,7 @@ void initBackend(bool *enableFpsCounter, bool *skipSplashScreen)
 {
 	Victron::VenusOS::UiConfig *uiconfig = Victron::VenusOS::UiConfig::create();
 
-	QString queryMqttAddress, queryMqttPortalId, queryMqttShard, queryMqttUser, queryMqttPass, queryMqttToken, queryFpsCounter, queryColorScheme, queryAnimation, queryNodeRedUrl, querySignalKUrl;
+	QString queryMqttAddress, queryMqttPortalId, queryMqttShard, queryMqttUser, queryMqttPass, queryMqttToken, queryFpsCounter, queryColorScheme, queryAnimation, queryNodeRedUrl, querySignalKUrl, queryGxRelayUrl;
 #if defined(VENUS_WEBASSEMBLY_BUILD)
 	emscripten_set_visibilitychange_callback(static_cast<void*>(uiconfig), 1, visibilitychange_callback);
 	emscripten::val webLocation = emscripten::val::global("location");
@@ -149,6 +149,9 @@ void initBackend(bool *enableFpsCounter, bool *skipSplashScreen)
 	}
 	if (query.hasQueryItem("signalKUrl")) {
 		querySignalKUrl = QString::fromUtf8(QByteArray::fromPercentEncoding(query.queryItemValue("signalKUrl").toUtf8())); // e.g.: "http://192.168.1.132:3000/"
+	}
+	if (query.hasQueryItem("gxRelayUrl")) {
+		queryGxRelayUrl = QString::fromUtf8(QByteArray::fromPercentEncoding(query.queryItemValue("gxRelayUrl").toUtf8())); // e.g.: "https://123-gui.proxyrelay1.victronenergy.com"
 	}
 	if (query.hasQueryItem("colorScheme")) {
 		// "dark" forces dark mode, "light" forces light mode, "auto" forces auto mode, "default" uses the user choice
@@ -278,6 +281,12 @@ void initBackend(bool *enableFpsCounter, bool *skipSplashScreen)
 		QGuiApplication::tr("url", "Signal K URL"));
 	parser.addOption(signalKUrl);
 	optionList << signalKUrl;
+
+	QCommandLineOption gxRelayUrl("gxRelayUrl",
+		QGuiApplication::tr("The URL of VRM's relay to the GX device's web site"),
+		QGuiApplication::tr("url", "GX relay URL"));
+	parser.addOption(gxRelayUrl);
+	optionList << gxRelayUrl;
 
 	QCommandLineOption colorScheme("colorScheme",
 		QGuiApplication::tr("Color scheme (dark, light, auto, default)"),
@@ -500,6 +509,11 @@ void initBackend(bool *enableFpsCounter, bool *skipSplashScreen)
 		backend->setSignalKUrl(parser.value(signalKUrl));
 	} else if (!querySignalKUrl.isEmpty()) {
 		backend->setSignalKUrl(querySignalKUrl);
+	}
+	if (parser.isSet(gxRelayUrl)) {
+		backend->setGxRelayUrl(parser.value(gxRelayUrl));
+	} else if (!queryGxRelayUrl.isEmpty()) {
+		backend->setGxRelayUrl(queryGxRelayUrl);
 	}
 
 	QString colorSchemeValue = QString("default");

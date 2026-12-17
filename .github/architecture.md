@@ -225,7 +225,7 @@ components/
 ### Page base type
 
 All pages must extend `components/Page.qml` (a FocusScope):
-- `title: string` — displayed in StatusBar breadcrumbs
+- `title: string` — displayed as plain text in StatusBar breadcrumbs
 - `isCurrentPage: bool` — true when this page is visible
 - `animationEnabled: bool` — tracks whether animations should run
 - `topLeftButton` / `topRightButton` — configure StatusBar buttons
@@ -332,13 +332,21 @@ Plugins are built with `tools/gui-v2-plugin-compiler.py`. `--branding` is passed
 
 A plugin with a Branding integration must not have any other integration. The compiler rejects that mix, and the loader does not enable a plugin whose JSON contains it. The loader logs `Ignoring plugin <name> at index <i> - a Branding integration cannot be combined with another integration`. A plugin without a Branding integration may still combine the other integration types.
 
-`tools/gui-v2-gxa-builder.py` packs compiled plugins without a Branding integration into a `.gxa` file, an app for a GX device. It needs only Python 3. `tst_gxabuilder` tests it. See [GUI plugins](gui-plugins.md#packing-an-app).
-
-`tools/gui-v2-gxb-builder.py` builds a `.gxb` file, a branding package, with the same files as a `.gxa` file. It holds a custom branding plugin, an installer's logo, a file of SSH keys, or any of these. It packs a compiled custom branding plugin, or builds one in memory from a brand color and start-up logos: the branding compiler's `reimpl_qt_rcc_from_memory` returns the resource data, and the plugin compiler's `compiled_json_text` returns the plugin's JSON. The installer's details are the details of the app's maker in `gxapp.json`, with a logo, which it packs as an image file. It packs the file of SSH keys unchanged. It writes no file but the `.gxb`. `tst_gxbbuilder` tests it. See [Custom branding plugins](branding-plugins.md#packing-a-branding-package).
+`tools/gui-v2-brand-plugin-builder.py` builds a custom branding plugin from command-line options, such as the brand color and the start-up logos, so that a `Branding.qml` does not have to be written by hand. The script makes the `Branding.qml` and packs it, with the given images, in memory: the branding compiler's `reimpl_qt_rcc_from_memory` returns the resource data, and the plugin compiler's `compiled_json_text` returns the plugin's JSON. It writes only the compiled plugin, to `<AppId>.<PluginName>.json` or to the file that `--output` gives. `tst_brandpluginbuilder` tests it. See [Custom branding plugins](branding-plugins.md#the-brand-plugin-builder).
 
 ### Installer information
 
 The installer's details are not a plugin integration. venus-extension-manager publishes them under `/InstallerInformation` of `com.victronenergy.extensionmanager`, and `Services.installerInformation` (`data/InstallerInformation.qml`) reads them. The logo is published as a `data:` URL, which holds the whole image, so gui-v2 shows it in the same way on a GX device and in WebAssembly. While the company name and the logo are set, the status bar shows `InstallerButton`, which shows the logo. In landscape, it is shown on every main page, and it is the left-most button. In portrait, it is shown only on the Brief page, in place of the page's title. It is not shown while a page is open on top of the main pages. The button opens `InstallerDialog`, which shows the logo, the company name and the other details.
+
+### Apps
+
+venus-extension-manager installs apps from `.gx-app` files, and at most one partner pack from a `.gx-partner-pack` file. `com.victronenergy.extensionmanager` publishes each app under `/GxApps/<AppId>`, and the partner pack under `/GxPartnerPack/<AppId>`. `BaseExtensionManager` (C++) reads the apps and the file exchange session, and writes the requests that start, confirm, cancel and dismiss a session. `ExtensionManager` (`data/common/ExtensionManager.qml`) extends it with the texts that it shows, and shows in toasts the results of the requests, sessions and app removals that this GUI started. The pages use `Services.extensionManager`, which is not unloaded with the UI, so that gui-v2 still follows its own session after the UI is reloaded.
+
+While `com.victronenergy.extensionmanager` publishes `/Mode`, Settings -> Integrations has an Apps section, whose Manage apps entry opens `PageSettingsApps`. That page lists the apps, but not the partner pack, and adds an app or a partner pack. Each app's row shows "Failed" for a corrupt app, "Not compatible" for an app that needs a newer Venus OS version, and otherwise "Enabled" or "Disabled". An app's page, `PageSettingsApp`, turns the app on or off, updates it, removes it, shows its details, and opens the settings pages of the app's plugins.
+
+Adding, updating and removing an app, and turning it on or off, need the Installer access level. Via VRM, the file is sent through VRM's relay to the GX device (`BackendConnection.gxRelayUrl`), and apps cannot be added or updated if VRM does not provide its address.
+
+Adding an app or a partner pack, or updating an app, is a file exchange session. There is at most one session. Every GUI sees it, but only the GUI that started it follows it and keeps it alive, so that venus-extension-manager cancels the session if that GUI stops, such as when its browser tab is closed. `AppSessionDialog` shows the session: on a GX device, a QR code of the address that a phone sends the file to, and in a browser, the upload of the file. `PageSettingsAppReview` shows the details of the file, and confirms the session. A toast says what was added, updated or removed.
 
 ### Victron.Branding module
 

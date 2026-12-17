@@ -986,7 +986,7 @@ QVector<GuiPluginIntegration> GuiPluginLoader::parseIntegrations(const QJsonObje
 
 		// each entry in the integrations array looks like one of the following:
 		// {
-		//     type: 1, // new settings page under Settings/Integrations/UI Plugins
+		//     type: 1, // plugin settings page, opened from Settings/Integrations
 		//     url: "qrc:/AppName/SettingsPage.qml"
 		// },
 		// {
@@ -1766,15 +1766,24 @@ QColor GuiPluginLoader::determineColor(const QString &pluginName, const QVector<
 	// and WebAssembly versions, etc.
 	// Instead, use a public-domain hash function which has
 	// decent enough anti-collision properties for small strings.
-	auto sdbmHash = [] (const QString &pluginName) -> quint32 {
+	auto sdbmHash = [] (const QString &text) -> quint32 {
 		quint32 ret = 0;
-		for (const QChar &c : pluginName) {
+		for (const QChar &c : text) {
 			ret = static_cast<quint32>(c.unicode()) + (ret << 6) + (ret << 16) - ret;
 		}
 		return ret;
 	};
 
-	const quint32 hash = sdbmHash(pluginName);
+	// The plugins of one app share a color, so that what each app adds can be told apart. A
+	// plugin's name starts with its app's ID and a dot.
+	const QString appId = pluginName.section(QLatin1Char('.'), 0, 0);
+	for (const GuiPlugin &p : otherPlugins) {
+		if (p.name().section(QLatin1Char('.'), 0, 0) == appId) {
+			return p.color();
+		}
+	}
+
+	const quint32 hash = sdbmHash(appId);
 	const qsizetype idx = hash % colors[0].size();
 
 	for (qsizetype i = 0; i < colors.size(); ++i) {
@@ -1792,111 +1801,6 @@ QColor GuiPluginLoader::determineColor(const QString &pluginName, const QVector<
 	}
 
 	return QColorConstants::Svg::yellow; // final fallback
-}
-
-GuiPluginModel::GuiPluginModel(QObject *parent)
-	: QAbstractListModel(parent)
-{
-	GuiPluginLoader *singleton = GuiPluginLoader::create();
-	connect(singleton, &GuiPluginLoader::pluginsChanged,
-		this, &GuiPluginModel::updatePlugins);
-}
-
-int GuiPluginModel::count() const
-{
-	return static_cast<int>(m_plugins.count());
-}
-
-QVariant GuiPluginModel::data(const QModelIndex &index, int role) const
-{
-	const int row = index.row();
-
-	if(row < 0 || row >= m_plugins.count()) {
-		return QVariant();
-	}
-	switch (role)
-	{
-	case PluginRole:
-		return QVariant::fromValue<GuiPlugin>(m_plugins.at(row));
-	case NameRole:
-		return QVariant(m_plugins.at(row).name());
-	case PluginTitleRole:
-		return QVariant(m_plugins.at(row).pluginTitle());
-	case VersionRole:
-		return QVariant(m_plugins.at(row).version());
-	case MinRequiredVersionRole:
-		return QVariant(m_plugins.at(row).minRequiredVersion());
-	case MaxRequiredVersionRole:
-		return QVariant(m_plugins.at(row).maxRequiredVersion());
-	case ColorRole:
-		return QVariant(m_plugins.at(row).color());
-	case ResourceRole:
-		return QVariant(m_plugins.at(row).resource());
-	case TranslationsRole:
-		return QVariant::fromValue<QVector<QUrl> >(m_plugins.at(row).translations());
-	case IntegrationsRole:
-		return QVariant::fromValue<QVector<GuiPluginIntegration> >(m_plugins.at(row).integrations());
-	default:
-		return QVariant();
-	}
-}
-
-int GuiPluginModel::rowCount(const QModelIndex &) const
-{
-	return static_cast<int>(m_plugins.count());
-}
-
-QHash<int, QByteArray> GuiPluginModel::roleNames() const
-{
-	static const QHash<int, QByteArray> roles {
-		{ PluginRole, "plugin" },
-		{ NameRole, "name" },
-		{ PluginTitleRole, "pluginTitle" },
-		{ VersionRole, "version" },
-		{ MinRequiredVersionRole, "minRequiredVersion" },
-		{ MaxRequiredVersionRole, "maxRequiredVersion" },
-		{ ColorRole, "color" },
-		{ ResourceRole, "resource" },
-		{ TranslationsRole, "translations" },
-		{ IntegrationsRole, "integrations" }
-	};
-	return roles;
-}
-
-void GuiPluginModel::classBegin()
-{
-	m_complete = false;
-}
-
-void GuiPluginModel::componentComplete()
-{
-	m_complete = true;
-	updatePlugins();
-}
-
-void GuiPluginModel::updatePlugins()
-{
-	if (!m_complete) {
-		return;
-	}
-
-	GuiPluginLoader *singleton = GuiPluginLoader::create();
-	const QVector<GuiPlugin> data = singleton->plugins();
-
-	// grab all data from the singleton
-	// perform a model reset
-	beginResetModel();
-	m_plugins = data;
-	endResetModel();
-	Q_EMIT countChanged();
-}
-
-GuiPlugin GuiPluginModel::pluginAt(int index) const
-{
-	if (index < 0 || index >= m_plugins.count()) {
-		return GuiPlugin();
-	}
-	return m_plugins.at(index);
 }
 
 GuiPluginIntegrationModel::GuiPluginIntegrationModel(QObject *parent)
