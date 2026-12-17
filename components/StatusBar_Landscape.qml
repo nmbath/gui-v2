@@ -89,7 +89,7 @@ FocusScope {
 		firstLeftInset: installerButton.visible ? 0 : Theme.geometry_statusBar_horizontalMargin
 		lastRightInset: Theme.geometry_statusBar_spacing
 
-		width: centreRow.x - parent.x
+		width: centreRow.x - x
 		height: Theme.geometry_statusBar_button_height
 
 		model: Global.mainView?.cardsLoader.quickAccessModel ?? null
