@@ -53,11 +53,13 @@ FocusScope {
 			&& !_paneOpened(model.firstModel.get(_switchesPaneIndex))
 	readonly property int _buttonCount: (model?.count ?? 0) - (_omitSwitchesButton ? 1 : 0)
 
+	// On a GX device, where the QML files are loaded from the file system, instanceof does not
+	// recognize a type that is defined in QML, so check for the C++ type of the buttons instead.
 	readonly property var _visibleButtons: {
 		let buttons = []
 		for (let i = 0; i < buttonRow.children.length; ++i) {
 			const button = buttonRow.children[i]
-			if (button instanceof StatusBarButton && button.visible) {
+			if (button instanceof T.AbstractButton && button.visible) {
 				buttons.push(button)
 			}
 		}
@@ -72,7 +74,7 @@ FocusScope {
 		let buttons = []
 		const slots = popupLoader.item?.contentItem.children
 		for (let i = 0; i < slots?.length; ++i) {
-			if (slots[i] instanceof StatusBarButton) {
+			if (slots[i] instanceof T.AbstractButton) {
 				buttons.push(slots[i])
 			}
 		}
