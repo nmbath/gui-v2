@@ -21,11 +21,13 @@ FocusScope {
 
 	property bool showOverflowButton: root.visibleButtonCount < (root.model?.count ?? 0)
 
+	// On a GX device, where the QML files are loaded from the file system, instanceof does not
+	// recognize a type that is defined in QML, so check for the C++ type of the buttons instead.
 	readonly property var focusableButtons: {
 			let buttons = []
 			for (let i = 0; i < buttonRow.children.length; ++i) {
 				const button = buttonRow.children[i]
-				if (button instanceof StatusBarButton && button.visible && button.enabled) {
+				if (button instanceof T.AbstractButton && button.visible && button.enabled) {
 					buttons.push(button)
 				}
 			}
@@ -50,7 +52,7 @@ FocusScope {
 		let buttons = []
 		const slots = popupLoader.item?.contentItem.children
 		for (let i = 0; i < slots?.length; ++i) {
-			if (slots[i] instanceof StatusBarButton) {
+			if (slots[i] instanceof T.AbstractButton) {
 				buttons.push(slots[i])
 			}
 		}
