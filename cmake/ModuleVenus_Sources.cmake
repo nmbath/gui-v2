@@ -211,6 +211,7 @@ set (VictronVenusOS_QML_MODULE_SOURCES
     components/dialogs/ModalWarningDialog.qml
     components/dialogs/NavBarMoreDialog.qml
     components/dialogs/NumberSelectorDialog.qml
+    components/dialogs/QrCodeDialog.qml
     components/dialogs/SecurityProfilePasswordDialog.qml
     components/dialogs/SolarDailyHistoryDialog.qml
     components/dialogs/TimeSelectorDialog.qml
