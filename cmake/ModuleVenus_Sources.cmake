@@ -186,6 +186,8 @@ set (VictronVenusOS_QML_MODULE_SOURCES
     components/controls/ToggleButtonRow.qml
     components/controls/TextValidationField.qml
 
+    components/dialogs/AppRemoveDialog.qml
+    components/dialogs/AppSessionDialog.qml
     components/dialogs/ColorWheelDialog.qml
     components/dialogs/CurrentLimitDialog.qml
     components/dialogs/DateSelectorDialog.qml
@@ -367,6 +369,7 @@ set (VictronVenusOS_QML_MODULE_SOURCES
     data/common/AcInputSystemInfo.qml
     data/common/AcInput.qml
     data/common/ActiveSystemBattery.qml
+    data/common/ExtensionManager.qml
     data/common/DcDevice.qml
     data/common/DeviceModel.qml
     data/common/EvCharger.qml
@@ -416,12 +419,14 @@ set (VictronVenusOS_QML_MODULE_SOURCES
     pages/loads/AcLoadListPage.qml
     pages/loads/DcLoadListPage.qml
     pages/loads/LoadListDelegate.qml
+    pages/settings/AppUploadButton.qml
     pages/settings/BleSensorDelegate.qml
     pages/settings/CanbusProfile.qml
     pages/settings/CanbusServiceFinder.qml
     pages/settings/DvccCommonSettings.qml
     pages/settings/GeneratorCondition.qml
     pages/settings/IpAddressListView.qml
+    pages/settings/ListAppDetail.qml
     pages/settings/NetworkSettingsPageModel.qml
     pages/settings/PageCanbusStatus.qml
     pages/settings/PageChargeCurrentLimits.qml
@@ -446,6 +451,9 @@ set (VictronVenusOS_QML_MODULE_SOURCES
     pages/settings/PageSettingsAccessAndSecurity.qml
     pages/settings/PageSettingsAcSystem.qml
     pages/settings/PageSettingsAlarmsAndFeedback.qml
+    pages/settings/PageSettingsApp.qml
+    pages/settings/PageSettingsAppReview.qml
+    pages/settings/PageSettingsApps.qml
     pages/settings/PageSettingsBatteries.qml
     pages/settings/PageSettingsBatteryMeasurements.qml
     pages/settings/PageSettingsBleSensors.qml
@@ -683,6 +691,8 @@ list(APPEND VictronVenusOS_CPP_SOURCES
     src/alldevicesmodel.cpp
     src/allservicesmodel.h
     src/allservicesmodel.cpp
+    src/appfileuploader.h
+    src/appfileuploader.cpp
     src/aggregatedevicemodel.h
     src/aggregatedevicemodel.cpp
     src/aggregatetankmodel.h
@@ -697,6 +707,8 @@ list(APPEND VictronVenusOS_CPP_SOURCES
     src/basedevice.cpp
     src/basedevicemodel.h
     src/basedevicemodel.cpp
+    src/baseextensionmanager.h
+    src/baseextensionmanager.cpp
     src/basetankdevice.h
     src/basetankdevice.cpp
     src/basetankdevicemodel.h
