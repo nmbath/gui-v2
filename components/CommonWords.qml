@@ -156,6 +156,10 @@ QtObject {
 	//% "Close"
 	readonly property string close: qsTrId("common_words_close")
 
+	//: Action to close a dialog
+	//% "Close"
+	readonly property string close_action: qsTrId("settings_vrm_device_instances_close")
+
 	//: Status is 'closed'
 	//% "Closed"
 	readonly property string closed_status: qsTrId("common_words_closed_status")
@@ -259,6 +263,26 @@ QtObject {
 	//: Status is 'failed', such as for an app that is damaged
 	//% "Failed"
 	readonly property string failed: qsTrId("common_words_failed")
+
+	//% "Beta release"
+	readonly property string firmware_beta_release: qsTrId("settings_firmware_beta_release")
+
+	//% "Check and update"
+	readonly property string firmware_check_and_update: qsTrId("settings_firmware_check_and_update")
+
+	//% "Check only"
+	readonly property string firmware_check_only: qsTrId("settings_firmware_check_only")
+
+	//: The 'Develop' update feed
+	//% "Develop (Victron internal)"
+	readonly property string firmware_develop_internal: qsTrId("settings_firmware_develop_internal")
+
+	//% "Official release"
+	readonly property string firmware_official_release: qsTrId("settings_firmware_official_release")
+
+	//: The 'Testing' update feed
+	//% "Testing (Victron internal)"
+	readonly property string firmware_testing_internal: qsTrId("settings_firmware_testing_internal")
 
 	//: The firmware type for normal images
 	//% "Normal"
@@ -426,6 +450,9 @@ QtObject {
 	//% "Model name"
 	readonly property string model_name: qsTrId("common_words_model_name")
 
+	//% "More info"
+	readonly property string more_info: qsTrId("common_words_more_info")
+
 	//% "Network status"
 	readonly property string network_status: qsTrId("common_words_network_status")
 
@@ -540,6 +567,10 @@ QtObject {
 	//: Trigger a scanning-type action
 	//% "Scan"
 	readonly property string scan_action: qsTrId("common_words_scan_action")
+
+	//: %1 = url text
+	//% "Scan the QR code with your phone, or go to: %1"
+	readonly property string scan_qr_code_with_phone: qsTrId("listlink_scan_qr_code_with_phone")
 
 	//% "Scanning %1%"
 	readonly property string scanning: qsTrId("common_words_scanning")

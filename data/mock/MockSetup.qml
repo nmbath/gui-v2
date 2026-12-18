@@ -17,6 +17,7 @@ Item {
 	BatteriesImpl {}
 	DevicesImpl {}
 	EvChargersImpl {}
+	FirmwareImpl {}
 	GeneratorsImpl {}
 	InverterChargersImpl {}
 	MiscServicesImpl {}
